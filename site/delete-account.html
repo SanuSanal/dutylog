@@ -128,6 +128,11 @@
   });
 
   function startGoogle() {
+    if (GOOGLE_CLIENT_ID.startsWith("REPLACE_ME")) {
+      el("sign-in").textContent = "Signing in on this page isn't available yet. " +
+        "Until then, delete your account in the app, or email us from the address of your Google account and we'll delete it for you. Both are explained below.";
+      return;
+    }
     google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onSignIn });
     google.accounts.id.renderButton(el("google-button"), { theme: "outline", size: "large" });
   }
