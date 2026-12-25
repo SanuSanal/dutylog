@@ -25,7 +25,7 @@ class UserNotAdded extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      'User not added',
+                      'No duties here yet',
                       style: TextStyle(
                           fontSize: 21,
                           fontWeight: FontWeight.bold,
@@ -33,7 +33,7 @@ class UserNotAdded extends StatelessWidget {
                     ),
                     SizedBox(height: 8.0),
                     Text(
-                      'Please add a user to continue',
+                      'Sign in to add your duties,\nor open a link shared with you',
                       style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,

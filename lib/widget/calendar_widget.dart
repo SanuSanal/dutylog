@@ -1,4 +1,5 @@
-import 'package:anjus_duties/models/sheet_duty_data.dart';
+import 'package:anjus_duties/models/duty.dart';
+import 'package:anjus_duties/models/roster.dart';
 import 'package:anjus_duties/screens/edit_duty_page.dart';
 import 'package:anjus_duties/widget/comment_list_widget.dart';
 import 'package:flutter/material.dart';
@@ -6,10 +7,10 @@ import 'package:table_calendar/table_calendar.dart';
 
 class CalendarWidget extends StatelessWidget {
   final Map<DateTime, String> dayMarkers;
-  final List<SheetDutyData> commentList;
+  final List<Duty> commentList;
   final DateTime focusDate;
   final Future<void> Function({DateTime? focusDay}) fetchData;
-  final String spreadsheetId;
+  final Roster roster;
 
   final DateTime _now = DateTime.now();
   late final DateTime lastDayOfPreviousMonth;
@@ -21,7 +22,7 @@ class CalendarWidget extends StatelessWidget {
       required this.focusDate,
       required this.fetchData,
       required this.commentList,
-      required this.spreadsheetId}) {
+      required this.roster}) {
     DateTime firstDayOfCurrentMonth =
         DateTime(focusDate.year, focusDate.month, 1);
     lastDayOfPreviousMonth =
@@ -47,6 +48,7 @@ class CalendarWidget extends StatelessWidget {
           calendarStyle: const CalendarStyle(isTodayHighlighted: false),
           onPageChanged: (focusedDay) => fetchData(focusDay: focusedDay),
           onDaySelected: (day, focusDay) async {
+            if (!roster.isOwned) return;
             var result = await Navigator.push(
               context,
               MaterialPageRoute(
@@ -54,7 +56,7 @@ class CalendarWidget extends StatelessWidget {
                   editingDate: day,
                   dutyType: dayMarkers[day] ?? 'O',
                   comment: _getCommentForTheDay(day),
-                  spreadsheetId: spreadsheetId,
+                  roster: roster,
                 ),
               ),
             );
@@ -121,17 +123,11 @@ class CalendarWidget extends StatelessWidget {
         (date.day == _now.day);
   }
 
-  _getCommentForTheDay(DateTime day) {
-    SheetDutyData foundData = commentList.firstWhere(
-      (element) => element.dutyDate == day,
-      orElse: () => SheetDutyData(DateTime.now(), 'NA', 'comment'),
-    );
-
-    if (foundData.dutyType != 'NA') {
-      return foundData.comment;
-    } else {
-      return '';
+  String _getCommentForTheDay(DateTime day) {
+    for (final duty in commentList) {
+      if (duty.date == day) return duty.comment;
     }
+    return '';
   }
 
   _createBoxBorder(DateTime day, Color borderColor) {

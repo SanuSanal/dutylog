@@ -70,10 +70,12 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Create .env file
+      - name: Check app configuration
         run: |
-          echo "ENCODED_JSON_KEY=${{ secrets.ENCODED_JSON_KEY }}" >> .env
-        shell: bash
+          if grep -n "REPLACE_ME" lib/config.dart; then
+            echo "Fill in lib/config.dart before releasing (see worker/README.md)"
+            exit 1
+          fi
 
       - name: Set up Keystore
         run: |

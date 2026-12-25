@@ -1,18 +1,19 @@
-import 'package:anjus_duties/service/google_sheet_api.dart';
+import 'package:anjus_duties/models/roster.dart';
+import 'package:anjus_duties/service/duty_api.dart';
 import 'package:flutter/material.dart';
 
 class EditDutyPage extends StatefulWidget {
   final DateTime editingDate;
   final String dutyType;
   final String comment;
-  final String spreadsheetId;
+  final Roster roster;
 
   const EditDutyPage(
       {super.key,
       required this.editingDate,
       required this.dutyType,
       required this.comment,
-      required this.spreadsheetId});
+      required this.roster});
 
   @override
   EditDutyPageState createState() => EditDutyPageState();
@@ -21,6 +22,7 @@ class EditDutyPage extends StatefulWidget {
 class EditDutyPageState extends State<EditDutyPage> {
   late String _selectedDuty;
   late TextEditingController _commentController;
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -36,6 +38,21 @@ class EditDutyPageState extends State<EditDutyPage> {
   void dispose() {
     _commentController.dispose();
     super.dispose();
+  }
+
+  Future<void> _save() async {
+    setState(() => _isSaving = true);
+    try {
+      await DutyApi.instance.saveDuty(widget.roster, widget.editingDate,
+          _selectedDuty, _commentController.text);
+      if (mounted) Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(content: Text(e.message)));
+    }
   }
 
   @override
@@ -114,26 +131,14 @@ class EditDutyPageState extends State<EditDutyPage> {
                 fillColor: Colors.grey[200],
               ),
               maxLines: 3,
+              maxLength: 500,
             ),
             const SizedBox(height: 20.0),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
                 ElevatedButton(
-                  onPressed: () async {
-                    String comment = _commentController.text;
-                    var sheetRowData = [
-                      widget.editingDate.day,
-                      _selectedDuty,
-                      comment
-                    ];
-                    var isUpdated = await GoogleSheetApi.updateSheetRange(
-                        widget.editingDate, sheetRowData, widget.spreadsheetId);
-
-                    if (context.mounted) {
-                      Navigator.pop(context, isUpdated);
-                    }
-                  },
+                  onPressed: _isSaving ? null : _save,
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
                         horizontal: 24.0, vertical: 12.0),

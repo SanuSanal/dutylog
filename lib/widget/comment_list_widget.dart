@@ -1,10 +1,10 @@
-import 'package:anjus_duties/models/sheet_duty_data.dart';
+import 'package:anjus_duties/models/duty.dart';
 import 'package:anjus_duties/widget/comment_card.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 class CommentListWidget extends StatelessWidget {
-  final List<SheetDutyData> commentList;
+  final List<Duty> commentList;
 
   const CommentListWidget({super.key, required this.commentList});
 
@@ -16,9 +16,9 @@ class CommentListWidget extends StatelessWidget {
       padding: const EdgeInsets.all(16.0),
       itemCount: commentList.length,
       itemBuilder: (context, index) {
-        final SheetDutyData commentData = commentList[index];
-        int date = commentData.dutyDate.day;
-        String weekdayString = DateFormat('EEEE').format(commentData.dutyDate);
+        final Duty commentData = commentList[index];
+        int date = commentData.date.day;
+        String weekdayString = DateFormat('EEEE').format(commentData.date);
         return Column(
           children: [
             CommentCard(

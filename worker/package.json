@@ -1,0 +1,26 @@
+{
+  "name": "dutylog-api",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "dev": "wrangler d1 migrations apply dutylog --local && wrangler dev",
+    "migrate": "wrangler d1 migrations apply dutylog --remote",
+    "deploy": "wrangler deploy",
+    "types": "wrangler types",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run && node --test \"scripts/*.test.mjs\"",
+    "import": "node scripts/import-sheets.mjs"
+  },
+  "dependencies": {
+    "jose": "^6.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "typescript": "^5.9.0",
+    "vitest": "^4.1.0",
+    "wrangler": "^4.177.0"
+  }
+}

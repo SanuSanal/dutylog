@@ -1,3 +1,4 @@
+import 'package:anjus_duties/models/roster.dart';
 import 'package:anjus_duties/screens/duty_calendar_page.dart';
 import 'package:flutter/material.dart';
 
@@ -5,14 +6,14 @@ class DutyPage extends StatelessWidget {
   final String todaysDutyType;
   final String nextDuty;
   final String nextDutyType;
-  final String spreadsheetId;
+  final Roster roster;
 
   const DutyPage({
     super.key,
     required this.todaysDutyType,
     required this.nextDuty,
     required this.nextDutyType,
-    required this.spreadsheetId,
+    required this.roster,
   });
 
   @override
@@ -89,7 +90,7 @@ class DutyPage extends StatelessWidget {
                         context,
                         MaterialPageRoute(
                             builder: (context) => DutyCalendarPage(
-                                  spreadsheetId: spreadsheetId,
+                                  roster: roster,
                                 )),
                       );
                     },
@@ -141,6 +142,8 @@ class DutyPage extends StatelessWidget {
         return 'Morning Duty';
       case 'E':
         return 'Evening Duty';
+      case '':
+        return 'Not added';
       default:
         return 'Unknown Duty';
     }

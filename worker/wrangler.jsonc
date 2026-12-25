@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "dutylog-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "dutylog",
+      "database_id": "4eec4bd8-aee9-48ad-afe9-0df050ef53b0"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "AUTH_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 20, "period": 60 }
+    }
+  ],
+  "vars": {
+    // OAuth *web* client ID. Not a secret; must match serverClientId in the app.
+    "GOOGLE_CLIENT_ID": "REPLACE_ME.apps.googleusercontent.com"
+  }
+}
