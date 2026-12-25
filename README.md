@@ -2,7 +2,7 @@
 
 Welcome to **DutyLog** – a simple and intuitive app designed to help users easily manage and view duty schedules. Initially created as a heartfelt gesture for my in-laws to  easily view their daughter's duty schedule, the app is now multi-user friendly, making it perfect for anyone needing to organize and track schedules effortlessly.
 
-<img src="assets/images/splash_screen.png" alt="Home Screen" width="300"/>
+<img src="store/logo.png" alt="DutyLog icon" width="160"/>
 
 ## 🎯 Project Overview
 

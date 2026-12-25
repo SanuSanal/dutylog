@@ -77,7 +77,6 @@ flutter:
     - assets/images/day_background.jpg
     - assets/images/night_background.jpg
     - assets/images/relaxing_background.jpg
-    - assets/images/splash_screen.png
     - assets/images/training.png
 
   # An image asset can refer to one or more resolution-specific "variants", see
@@ -105,8 +104,12 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/custom-fonts/#from-packages
+# After a change, run: dart run flutter_native_splash:create
 flutter_native_splash:
-  color: "#ffffff" # Background color for your splash screen
-  image: assets/images/splash_screen.png # Path to your splash screen image
-  android: true # Enable splash screen for Android
-  ios: false # Disable splash screen for iOS
+  color: "#27306B"
+  image: store/splash.png # made by store/make_icons.py
+  android: true
+  ios: false
+  web: false
+  android_12:
+    color: "#27306B" # shows the launcher icon, which has the same background
