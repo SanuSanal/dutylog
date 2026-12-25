@@ -249,6 +249,45 @@ describe("access control", () => {
     }
   });
 
+  it("deletes an account with everything in it, and nothing else", async () => {
+    const other = await signIn("bystander");
+    await rosterFor(other);
+    const token = await signIn("quitter");
+    const id = await rosterFor(token);
+    await call("PUT", `/rosters/${id}/duties/2026-12-05`, {
+      token,
+      body: { type: "E" },
+    });
+    const { body: share } = await call("POST", `/rosters/${id}/shares`, {
+      token,
+    });
+    const secondDevice = await signIn("quitter");
+
+    expect((await call("DELETE", "/account")).status).toBe(401);
+    expect(
+      (await call("DELETE", "/account", { token: share.token })).status,
+    ).toBe(401);
+    expect((await call("DELETE", "/account", { token })).status).toBe(204);
+
+    for (const old of [token, secondDevice]) {
+      expect((await call("GET", "/rosters", { token: old })).status).toBe(401);
+    }
+    const shared = await call("GET", `/shared/duties?${december}`, {
+      token: share.token,
+    });
+    expect(shared.status).toBe(403);
+    const left = await env.DB.prepare(
+      `SELECT (SELECT COUNT(*) FROM users WHERE google_sub = 'quitter') AS users,
+              (SELECT COUNT(*) FROM rosters WHERE id = ?1) AS rosters,
+              (SELECT COUNT(*) FROM duties WHERE roster_id = ?1) AS duties`,
+    )
+      .bind(id)
+      .first();
+    expect(left).toEqual({ users: 0, rosters: 0, duties: 0 });
+    const kept = await call("GET", "/rosters", { token: other });
+    expect(kept.body.rosters).toHaveLength(1);
+  });
+
   it("returns 404 for unknown routes", async () => {
     const token = await signIn("lost");
     for (const path of ["/", "/nope", "/rosters/a/b/c/d"]) {

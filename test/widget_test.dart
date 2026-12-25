@@ -6,14 +6,32 @@ import 'package:anjus_duties/screens/duty_calendar_page.dart';
 import 'package:anjus_duties/screens/edit_duty_page.dart';
 import 'package:anjus_duties/screens/rosters_page.dart';
 import 'package:anjus_duties/service/duty_api.dart';
+import 'package:anjus_duties/service/local_storage_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const owned = Roster.owned(id: 'r1', name: 'Anju');
 const shared = Roster.shared(name: 'Bob', shareToken: 't');
+
+class FakeGoogle extends Fake
+    with MockPlatformInterfaceMixin
+    implements GoogleSignInPlatform {
+  bool disconnected = false;
+
+  @override
+  Stream<AuthenticationEvent>? get authenticationEvents => null;
+
+  @override
+  Future<void> init(InitParameters params) async {}
+
+  @override
+  Future<void> disconnect(DisconnectParams params) async => disconnected = true;
+}
 
 void main() {
   late List<http.Request> requests;
@@ -104,6 +122,57 @@ void main() {
         .pumpWidget(const MaterialApp(home: DutyCalendarPage(roster: owned)));
     await tester.pumpAndSettle();
     expect(find.text('Nope'), findsOneWidget);
+  });
+
+  group('delete account', () {
+    late FakeGoogle google;
+
+    Future<void> openRosters(WidgetTester tester) async {
+      GoogleSignInPlatform.instance = google = FakeGoogle();
+      SharedPreferences.setMockInitialValues({
+        'session': 's',
+        'rosters': jsonEncode([owned, shared]),
+      });
+      await tester.pumpWidget(const MaterialApp(home: RostersPage()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete account'));
+      await tester.pumpAndSettle();
+    }
+
+    final confirm = find.descendant(
+        of: find.byType(AlertDialog), matching: find.text('Delete account'));
+
+    testWidgets('removes everything but rosters others shared', (tester) async {
+      await openRosters(tester);
+      respond = (_) => http.Response('', 204);
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
+      expect(requests.single.method, 'DELETE');
+      expect(requests.single.url.path, '/account');
+      expect(google.disconnected, isTrue);
+      expect(await loadSessionToken(), isNull);
+      expect((await loadRosters()).single.name, 'Bob');
+      expect(find.text('Account deleted.'), findsOneWidget);
+      expect(find.text('Sign in with Google'), findsOneWidget);
+    });
+
+    testWidgets('does nothing when cancelled', (tester) async {
+      await openRosters(tester);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(requests, isEmpty);
+    });
+
+    testWidgets('keeps the account when the server fails', (tester) async {
+      await openRosters(tester);
+      respond = (_) => http.Response('{"error": "Nope"}', 500);
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
+      expect(find.text('Nope'), findsOneWidget);
+      expect(google.disconnected, isFalse);
+      expect(await loadSessionToken(), 's');
+      expect(await loadRosters(), hasLength(2));
+    });
   });
 
   testWidgets('signed-out users can view but are asked to sign in to create',

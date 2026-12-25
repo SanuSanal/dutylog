@@ -34,9 +34,25 @@ Future<void> signOut() async {
   } on ApiException {
     // The session expires on its own.
   }
+  await _forgetAccount();
+  await (await _google()).signOut();
+}
+
+/// Deletes the account everywhere. Nothing changes here if the server fails.
+Future<void> deleteAccount() async {
+  await DutyApi.instance.deleteAccount();
+  await _forgetAccount();
+  try {
+    await (await _google()).disconnect();
+  } on Exception {
+    // The account is gone; only Google's record of the permission remains.
+  }
+}
+
+/// Keeps rosters that others shared, which need no account.
+Future<void> _forgetAccount() async {
   await clearSessionToken();
   await saveRosters(mergeOwnedRosters(await loadRosters(), const []));
-  await (await _google()).signOut();
 }
 
 /// Refreshes the saved copy of the user's own rosters.

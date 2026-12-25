@@ -36,6 +36,9 @@ class DutyApi {
 
   Future<void> signOut() => _send('POST', '/auth/logout');
 
+  /// Deletes the user and everything they own from the server.
+  Future<void> deleteAccount() => _send('DELETE', '/account');
+
   Future<List<Roster>> fetchOwnedRosters() async {
     final body = await _send('GET', '/rosters');
     return [

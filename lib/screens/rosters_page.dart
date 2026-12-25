@@ -112,6 +112,20 @@ class RostersPageState extends State<RostersPage> {
     }
   }
 
+  Future<void> _deleteAccount() async {
+    if (!await _confirm(
+        'Delete your account?',
+        'Your account, your rosters and all their duties will be deleted, and '
+            'links you shared will stop working. This cannot be undone.',
+        'Delete account')) {
+      return;
+    }
+    await _run(() async {
+      await deleteAccount();
+      _showMessage('Account deleted.');
+    });
+  }
+
   Future<bool> _confirm(String title, String message, String action) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -161,6 +175,16 @@ class RostersPageState extends State<RostersPage> {
               ),
             ),
           for (final roster in _rosters) _buildRoster(roster),
+          if (_isSignedIn) ...[
+            const SizedBox(height: 24),
+            Center(
+              child: TextButton(
+                style: TextButton.styleFrom(foregroundColor: Colors.red),
+                onPressed: _isBusy ? null : _deleteAccount,
+                child: const Text('Delete account'),
+              ),
+            ),
+          ],
         ],
       ),
     );

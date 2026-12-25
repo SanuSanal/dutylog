@@ -69,6 +69,10 @@ async function route(request: Request, env: Env): Promise<Response> {
         .bind(await hashToken(bearerToken(request)!))
         .run();
       return noContent();
+    case "DELETE /account":
+      // Sessions, rosters, duties and share links go with it (ON DELETE CASCADE).
+      await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(userId).run();
+      return noContent();
     case "GET /rosters": {
       const { results } = await env.DB.prepare(
         "SELECT id, name FROM rosters WHERE owner_id = ? ORDER BY created_at, id",
