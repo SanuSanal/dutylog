@@ -11,8 +11,7 @@ class UserNotAdded extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return IllustratedPage(
-      image: 'assets/images/training.png',
-      imageAlignment: const Alignment(0, -0.4),
+      scene: 'assets/scenes/welcome.svg',
       color: colors.surface,
       onColor: colors.onSurface,
       child: Column(

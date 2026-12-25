@@ -17,15 +17,9 @@ class DutyPage extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final hasDuties = dutyData.todaysDutyType.isNotEmpty;
     final today = DutyType.fromCode(dutyData.todaysDutyType);
-    final (image, alignment) = switch (today) {
-      DutyType.night => ('night_background', Alignment.topCenter),
-      DutyType.off => ('relaxing_background', const Alignment(0, 0.7)),
-      _ => ('day_background', const Alignment(0, -0.7)),
-    };
 
     return IllustratedPage(
-      image: 'assets/images/$image.jpg',
-      imageAlignment: alignment,
+      scene: today.scene,
       color: today.color,
       onColor: today.onColor,
       child: Column(

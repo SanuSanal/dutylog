@@ -26,6 +26,9 @@ enum DutyType {
   /// For text and icons on [color].
   final Color onColor;
 
+  /// The same landscape at this time of day.
+  String get scene => 'assets/scenes/$name.svg';
+
   /// A day without an entry (null) counts as off.
   static DutyType fromCode(String? code) =>
       values.firstWhere((type) => type.code == code, orElse: () => off);

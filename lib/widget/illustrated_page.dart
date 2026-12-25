@@ -1,19 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 /// An illustration that fills whatever space [child] leaves above it.
 class IllustratedPage extends StatelessWidget {
-  final String image;
-
-  /// Keeps the person in view when the picture is cropped.
-  final Alignment imageAlignment;
+  /// An SVG asset.
+  final String scene;
   final Color color;
   final Color onColor;
   final Widget child;
 
   const IllustratedPage({
     super.key,
-    required this.image,
-    required this.imageAlignment,
+    required this.scene,
     required this.color,
     required this.onColor,
     required this.child,
@@ -36,12 +34,20 @@ class IllustratedPage extends StatelessWidget {
                     child: Container(
                       constraints: const BoxConstraints(minHeight: 180),
                       margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                      decoration: BoxDecoration(
+                      child: ClipRRect(
                         borderRadius: BorderRadius.circular(28),
-                        image: DecorationImage(
-                          image: AssetImage(image),
-                          fit: BoxFit.cover,
-                          alignment: imageAlignment,
+                        // Out of the layout, which would otherwise use the
+                        // picture's own height.
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: SvgPicture.asset(
+                                scene,
+                                fit: BoxFit.cover,
+                                excludeFromSemantics: true,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),

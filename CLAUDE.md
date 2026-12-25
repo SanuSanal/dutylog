@@ -52,7 +52,7 @@ State is plain `setState`, with no state-management library, DI or named routes.
 
 **Roster** (`lib/models/roster.dart`): either owned (`id` set, editable) or shared (`shareToken` set, view-only). Owned ones are replaced from the server on sync; shared ones exist only on the device. The old SharedPreferences key `users` held Google Sheet IDs and is ignored.
 
-**Duty types**: `M` morning, `E` evening, `D` day, `N` night, `O` off. Labels, icons and colours are in the `DutyType` enum (`lib/models/duty_type.dart`), which every page uses. Adding or changing one means updating that enum, the picture chosen in `duty_page.dart`, the Worker's `DUTY_TYPES`, the import script and the D1 `CHECK` constraint. A day with no entry counts as off.
+**Duty types**: `M` morning, `E` evening, `D` day, `N` night, `O` off. Labels, icons and colours are in the `DutyType` enum (`lib/models/duty_type.dart`), which every page uses. Adding or changing one means updating that enum, its picture in `assets/scenes/` (drawn by `store/make_scenes.py`, named after the enum value), the Worker's `DUTY_TYPES`, the import script and the D1 `CHECK` constraint. A day with no entry counts as off.
 
 **Dates**: `yyyy-MM-dd` in the API and `Duty.date` as UTC midnight in Dart, so that it equals the UTC days `table_calendar` passes. A local `DateTime` will silently miss `dayMarkers[day]` lookups; use `dayOf()`. The API allows at most 100 days per request.
 
