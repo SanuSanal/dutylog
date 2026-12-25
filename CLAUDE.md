@@ -43,7 +43,7 @@ State is plain `setState`, with no state-management library, DI or named routes.
 - `lib/service/local_storage_service.dart`: rosters and the session token in SharedPreferences.
 - `worker/src/index.ts` (routes, validation, SQL) and `worker/src/auth.ts` (Google ID token checks, token hashing). Schema changes need a new file in `worker/migrations/`.
 
-`store/` holds the Play Store icon and banner. `store/make_icons.py` draws them, the launcher icon and the splash image from one definition; change the logo there, never in the generated files.
+`store/` holds the Play Store icon, banner, screenshots (`make_screenshots.py` frames them) and listing text (`listing.md`). `store/make_icons.py` draws them, the launcher icon and the splash image from one definition; change the logo there, never in the generated files.
 
 `site/` holds the privacy policy and the account deletion page for `dutylogshare.web.app`, whose own project is elsewhere. Keep `privacy.html` true whenever the app or Worker starts or stops storing or sending something; when the updater goes, so does its GitHub entry for the app. The Worker lets browsers call it only from `SITE_ORIGIN`.
 

@@ -31,12 +31,12 @@ flutter run
 Here's a sneak peek of what DutyLog looks like:
 
 <div style="display: flex; gap: 10px;">
-   <img src="assets/images/screenshots/day_duty.png" alt="Home Screen if Day Duty" width="200"/>
-   <img src="assets/images/screenshots/night_duty.png" alt="Home Screen if Night Duty" width="200"/>
-   <img src="assets/images/screenshots/off_duty.png" alt="Home Screen if Off Duty" width="200"/>
-   <img src="assets/images/screenshots/duty_calendar.png" alt="Duty Calendar page" width="200"/>
-   <img src="assets/images/screenshots/edit_duty.png" alt="Duty edit page" width="200"/>
-   <img src="assets/images/screenshots/add_user.png" alt="Add user page" width="200"/>
+   <img src="store/screenshots/1-morning.png" alt="Home page on a morning duty" width="200"/>
+   <img src="store/screenshots/2-calendar.png" alt="Duty calendar" width="200"/>
+   <img src="store/screenshots/3-widget.png" alt="Home screen widget" width="200"/>
+   <img src="store/screenshots/4-night.png" alt="Home page on a night duty" width="200"/>
+   <img src="store/screenshots/5-edit.png" alt="Edit duty page" width="200"/>
+   <img src="store/screenshots/6-rosters.png" alt="Rosters page" width="200"/>
 </div>
 
 ## 🤝 Contributing
