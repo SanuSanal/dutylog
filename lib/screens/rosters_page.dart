@@ -3,6 +3,7 @@ import 'package:anjus_duties/models/roster.dart';
 import 'package:anjus_duties/service/auth_service.dart';
 import 'package:anjus_duties/service/duty_api.dart';
 import 'package:anjus_duties/service/local_storage_service.dart';
+import 'package:anjus_duties/widget/top_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -175,11 +176,17 @@ class RostersPageState extends State<RostersPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Duty rosters'),
+      appBar: TopBar(
+        title: 'Duty rosters',
         actions: [
           if (_isSignedIn)
             TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white,
+                disabledForegroundColor: Colors.white54,
+                backgroundColor: Colors.white12,
+                minimumSize: const Size(48, 40),
+              ),
               onPressed: _isBusy ? null : () => _run(signOut),
               child: const Text('Sign out'),
             ),

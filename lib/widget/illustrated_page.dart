@@ -35,9 +35,9 @@ class IllustratedPage extends StatelessWidget {
                   Expanded(
                     child: Container(
                       constraints: const BoxConstraints(minHeight: 180),
+                      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                       decoration: BoxDecoration(
-                        borderRadius: const BorderRadius.vertical(
-                            bottom: Radius.circular(32)),
+                        borderRadius: BorderRadius.circular(28),
                         image: DecorationImage(
                           image: AssetImage(image),
                           fit: BoxFit.cover,

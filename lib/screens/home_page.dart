@@ -7,11 +7,14 @@ import 'package:anjus_duties/screens/error_loading_data_page.dart';
 import 'package:anjus_duties/screens/rosters_page.dart';
 import 'package:anjus_duties/screens/user_not_added.dart';
 import 'package:anjus_duties/models/duty_data.dart';
+import 'package:anjus_duties/models/duty_type.dart';
 import 'package:anjus_duties/models/roster.dart';
 import 'package:anjus_duties/service/auth_service.dart';
 import 'package:anjus_duties/service/duty_api.dart';
 import 'package:anjus_duties/service/local_storage_service.dart';
+import 'package:anjus_duties/util/theme.dart';
 import 'package:anjus_duties/util/utils.dart';
+import 'package:anjus_duties/widget/top_bar.dart';
 import 'package:app_autoupdate/app_autoupdate.dart';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
@@ -36,6 +39,9 @@ class HomePageState extends State<HomePage> {
   Future<DutyData>? _dutyData;
   List<Roster> _rosters = [];
   int _selected = 0;
+
+  /// Colours the page. Kept while loading, so that switching doesn't flash.
+  DutyType? _today;
 
   final ScreenshotController _screenshotController = ScreenshotController();
 
@@ -110,8 +116,15 @@ class HomePageState extends State<HomePage> {
             today.add(const Duration(days: _daysAhead)))
         .then((duties) => DutyData.fromDuties(duties, today));
     // The FutureBuilder shows errors, but may start listening after one occurs.
-    dutyData.ignore();
+    dutyData.then((data) => _setToday(dutyData, data.todaysDutyType),
+        onError: (_) => _setToday(dutyData, null));
     return dutyData;
+  }
+
+  void _setToday(Future<DutyData> source, String? code) {
+    // Ignore an answer for a roster that is no longer shown.
+    if (!mounted || source != _dutyData) return;
+    setState(() => _today = code == null ? null : DutyType.fromCode(code));
   }
 
   Future<void> _toggleHomePage() async {
@@ -154,37 +167,59 @@ class HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final hasRosters = _rosters.isNotEmpty;
     final isHome = hasRosters && _rosters[_selected].isHome;
+    final today = hasRosters ? _today : null;
+    final barColor = today?.color ?? navy;
+    final onBar = today?.onColor ?? Colors.white;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: barColor,
+        foregroundColor: onBar,
+        // With duties on show, the bar and the page below are one colour.
+        shape: today == null ? null : const Border(),
+        systemOverlayStyle: barOverlay(onBar, Theme.of(context).brightness),
+        titleSpacing: 20,
         title: Text(
-            hasRosters ? "${_rosters[_selected].name}'s duties" : 'DutyLog'),
+          hasRosters ? "${_rosters[_selected].name}'s duties" : 'DutyLog',
+          style: TextStyle(color: onBar),
+        ),
         actions: [
           if (hasRosters) ...[
-            IconButton(
+            BarButton(
               tooltip: 'Share duty',
-              icon: const Icon(Icons.ios_share_rounded),
+              icon: Icons.ios_share_rounded,
               onPressed: _captureAndShare,
             ),
-            IconButton(
+            const SizedBox(width: 4),
+            BarButton(
               tooltip: isHome ? 'Remove as home' : 'Set as home',
-              icon:
-                  Icon(isHome ? Icons.star_rounded : Icons.star_border_rounded),
+              icon: isHome ? Icons.star_rounded : Icons.star_border_rounded,
               onPressed: _toggleHomePage,
             ),
+            const SizedBox(width: 4),
           ],
-          IconButton(
+          BarButton(
             tooltip: 'Duty rosters',
-            icon: const Icon(Icons.people_alt_rounded),
+            icon: Icons.people_alt_rounded,
             onPressed: _openRosters,
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 12),
         ],
+        bottom: _rosters.length < 2
+            ? null
+            : PreferredSize(
+                preferredSize: Size.fromHeight(
+                    36 + MediaQuery.textScalerOf(context).scale(20)),
+                child: _RosterSwitcher(
+                  rosters: _rosters,
+                  selected: _selected,
+                  onSelected: _select,
+                  color: barColor,
+                  onColor: onBar,
+                ),
+              ),
       ),
       body: Column(
         children: [
-          if (_rosters.length > 1)
-            _RosterSwitcher(
-                rosters: _rosters, selected: _selected, onSelected: _select),
           Expanded(
             child: GestureDetector(
               // Also catch swipes on empty areas, such as around an error
@@ -223,7 +258,11 @@ class HomePageState extends State<HomePage> {
       future: _dutyData,
       builder: (BuildContext context, AsyncSnapshot<DutyData> snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const DataLoadingPage(message: 'Loading duties…');
+          return ColoredBox(
+            color: _today?.color ?? Colors.transparent,
+            child: DataLoadingPage(
+                message: 'Loading duties…', color: _today?.onColor),
+          );
         }
         if (snapshot.hasData) {
           return DutyPage(
@@ -247,11 +286,15 @@ class _RosterSwitcher extends StatefulWidget {
   final List<Roster> rosters;
   final int selected;
   final ValueChanged<int> onSelected;
+  final Color color;
+  final Color onColor;
 
   const _RosterSwitcher(
       {required this.rosters,
       required this.selected,
-      required this.onSelected});
+      required this.onSelected,
+      required this.color,
+      required this.onColor});
 
   @override
   State<_RosterSwitcher> createState() => _RosterSwitcherState();
@@ -274,6 +317,7 @@ class _RosterSwitcherState extends State<_RosterSwitcher> {
 
   @override
   Widget build(BuildContext context) {
+    final onColor = widget.onColor;
     return SizedBox(
       width: double.infinity,
       child: SingleChildScrollView(
@@ -283,18 +327,31 @@ class _RosterSwitcherState extends State<_RosterSwitcher> {
           spacing: 8,
           children: [
             for (final (index, roster) in widget.rosters.indexed)
-              ChoiceChip(
-                key: index == widget.selected ? _selectedKey : null,
-                showCheckmark: false,
-                // Your own roster and one shared with you can have one name.
-                avatar: roster.isOwned ? null : const Icon(Icons.link_rounded),
-                label: Text(roster.name),
-                selected: index == widget.selected,
-                onSelected: (_) => widget.onSelected(index),
-              ),
+              _buildChip(index, roster, onColor),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildChip(int index, Roster roster, Color onColor) {
+    final isSelected = index == widget.selected;
+    final foreground = isSelected ? widget.color : onColor;
+    return ChoiceChip(
+      key: isSelected ? _selectedKey : null,
+      showCheckmark: false,
+      shape: const StadiumBorder(),
+      side: BorderSide(color: onColor.withValues(alpha: isSelected ? 1 : 0.4)),
+      // Not transparent: the chip would show the page colour behind it.
+      backgroundColor: widget.color,
+      selectedColor: onColor,
+      // Your own roster and one shared with you can have one name.
+      avatar:
+          roster.isOwned ? null : Icon(Icons.link_rounded, color: foreground),
+      label: Text(roster.name),
+      labelStyle: TextStyle(color: foreground, fontWeight: FontWeight.w600),
+      selected: isSelected,
+      onSelected: (_) => widget.onSelected(index),
     );
   }
 }

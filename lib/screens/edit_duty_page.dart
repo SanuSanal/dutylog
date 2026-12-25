@@ -1,6 +1,7 @@
 import 'package:anjus_duties/models/duty_type.dart';
 import 'package:anjus_duties/models/roster.dart';
 import 'package:anjus_duties/service/duty_api.dart';
+import 'package:anjus_duties/widget/top_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -61,14 +62,12 @@ class EditDutyPageState extends State<EditDutyPage> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Edit duty'),
-      ),
+      appBar: TopBar(title: 'Edit duty'),
       body: Column(
         children: [
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              padding: const EdgeInsets.all(16),
               children: [
                 _buildSummary(text),
                 const SizedBox(height: 24),

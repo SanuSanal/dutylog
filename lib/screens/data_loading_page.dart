@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 class DataLoadingPage extends StatelessWidget {
   final String message;
 
-  const DataLoadingPage({super.key, required this.message});
+  /// For the text and spinner. Defaults to the theme's.
+  final Color? color;
+
+  const DataLoadingPage({super.key, required this.message, this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -12,12 +15,12 @@ class DataLoadingPage extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const CircularProgressIndicator(strokeCap: StrokeCap.round),
+          CircularProgressIndicator(strokeCap: StrokeCap.round, color: color),
           const SizedBox(height: 20),
           Text(
             message,
             style: theme.textTheme.bodyLarge
-                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ?.copyWith(color: color ?? theme.colorScheme.onSurfaceVariant),
           ),
         ],
       ),

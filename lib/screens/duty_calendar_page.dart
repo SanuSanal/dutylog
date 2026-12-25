@@ -8,6 +8,7 @@ import 'package:anjus_duties/screens/data_loading_page.dart';
 import 'package:anjus_duties/screens/error_loading_data_page.dart';
 import 'package:anjus_duties/util/utils.dart';
 import 'package:anjus_duties/widget/calendar_widget.dart';
+import 'package:anjus_duties/widget/top_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
@@ -101,15 +102,14 @@ class DutyCalendarPageState extends State<DutyCalendarPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text("${widget.roster.name}'s calendar"),
+      appBar: TopBar(
+        title: "${widget.roster.name}'s calendar",
         actions: [
-          IconButton(
+          BarButton(
             tooltip: 'Share duty calendar',
-            icon: const Icon(Icons.ios_share_rounded),
+            icon: Icons.ios_share_rounded,
             onPressed: _isLoading || _error != null ? null : _captureAndShare,
           ),
-          const SizedBox(width: 4),
         ],
       ),
       body: _isLoading
@@ -127,7 +127,7 @@ class DutyCalendarPageState extends State<DutyCalendarPage> {
                       // Shared as a picture, so it needs its own background.
                       color: Theme.of(context).colorScheme.surface,
                       padding: EdgeInsets.fromLTRB(
-                          8, 0, 8, MediaQuery.paddingOf(context).bottom),
+                          8, 16, 8, MediaQuery.paddingOf(context).bottom),
                       child: Column(
                         children: [
                           _buildHint(),
