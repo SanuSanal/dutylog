@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DutyLog: know your next shift</title>
+  <meta name="description" content="Keep your work roster in one place and share it with family by link.">
+  <meta name="theme-color" content="#9ad0f0">
+  <!-- Shown when a share link is sent in a chat. -->
+  <meta property="og:title" content="DutyLog: know your next shift">
+  <meta property="og:description" content="Open this link to view a duty roster in the DutyLog app.">
+  <meta property="og:image" content="https://dutylog.sanalmachingal37.workers.dev/preview.png">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" href="/logo192.png">
+  <link rel="stylesheet" href="/style.css">
+  <!-- Blocks drawing, so that the colours and the title don't change on screen. -->
+  <script type="module" src="/app.js" blocking="render"></script>
+</head>
+<body>
+<div class="page">
+  <header>
+    <img src="/logo.svg" alt="" width="44" height="44">
+    <span>DutyLog</span>
+  </header>
+
+  <!-- Served for / and /save. app.js names the roster when the address is a share link. -->
+  <main>
+    <div>
+      <h1 id="title">Know your next shift</h1>
+      <p id="text">DutyLog keeps your work roster in one place: today’s duty, the whole month in colour, and a link that lets your family follow along.</p>
+      <div class="actions">
+        <a id="open" class="button" hidden>Open the roster</a>
+        <a id="download" class="button" data-abi="arm64-v8a" href="https://github.com/SanuSanal/dutylog/releases/latest">Download for Android</a>
+        <details>
+          <summary id="version">Other phones</summary>
+          <ul>
+            <li><a data-abi="arm64-v8a" href="https://github.com/SanuSanal/dutylog/releases/latest">Most phones (64-bit ARM)</a></li>
+            <li><a data-abi="armeabi-v7a" href="https://github.com/SanuSanal/dutylog/releases/latest">Older phones (32-bit ARM)</a></li>
+            <li><a data-abi="x86_64" href="https://github.com/SanuSanal/dutylog/releases/latest">Intel devices (x86-64)</a></li>
+          </ul>
+        </details>
+      </div>
+    </div>
+    <div class="scene">
+      <img src="/calendar.webp" alt="A month in DutyLog, with a colour for each kind of shift" width="600" height="1333">
+    </div>
+  </main>
+
+  <footer>
+    <span>DutyLog by Unidexis</span>
+    <a href="/privacy">Privacy policy</a>
+    <a href="/delete-account">Delete your account</a>
+  </footer>
+</div>
+</body>
+</html>

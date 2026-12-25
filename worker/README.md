@@ -1,6 +1,6 @@
-# DutyLog API
+# DutyLog server
 
-Cloudflare Worker + D1 database behind the DutyLog app. Needs Node 22.19 or newer.
+One Cloudflare Worker for the DutyLog app: the website in `../site/`, the API under `/api`, and a D1 database. Needs Node 22.19 or newer.
 
 ## First deployment
 
@@ -10,12 +10,15 @@ Run these from `worker/`:
 2. `npx wrangler login`
 3. `npx wrangler d1 create dutylog`, then put the printed `database_id` in `wrangler.jsonc`.
 4. In Google Cloud Console, set up the OAuth consent screen (External, In production, basic scopes only) and create three OAuth clients:
-   - **Web**, with `https://dutylogshare.web.app` as an authorized JavaScript origin: its client ID goes in `GOOGLE_CLIENT_ID` in `wrangler.jsonc`, `googleServerClientId` in `../lib/config.dart` and `GOOGLE_CLIENT_ID` in `../site/delete-account.html`.
+   - **Web**, with `https://dutylog.sanalmachingal37.workers.dev` as an authorized JavaScript origin: its client ID goes in `GOOGLE_CLIENT_ID` in `wrangler.jsonc`, `googleServerClientId` in `../lib/config.dart` and `GOOGLE_CLIENT_ID` in `../site/delete-account.html`.
    - **Android** with package `com.unidexis.dutylog` and the release keystore's SHA-1.
    - **Android** with the same package and the debug keystore's SHA-1.
 5. `npm run migrate`
-6. `npm run deploy`, then put the printed URL in `apiBaseUrl` in `../lib/config.dart` and `API` in `../site/delete-account.html`.
-7. Copy the pages in `../site/` to the `public/` folder of the `dutylogshare.web.app` project and deploy it. Google Play asks for both addresses: `/privacy.html` and `/delete-account.html`.
+6. `npm run deploy`. It publishes the website and the API together. Google Play asks for two of its addresses: `/privacy` and `/delete-account`.
+
+## Changing the address
+
+For a custom domain, add it to the Worker as a route with `custom_domain`. Then change `siteUrl` in `../lib/config.dart`, the host in `AndroidManifest.xml`, `og:image` in `../site/index.html`, the addresses in `../store/listing.md` and the origin of the Web OAuth client. Keep the old address working and in the manifest: shared links contain it.
 
 None of these values are secrets, so commit them.
 
@@ -35,11 +38,11 @@ When every sheet is moved and users have the new app, **delete the old service a
 ## Development
 
 ```bash
-npm run dev         # local Worker and database on http://localhost:8787
+npm run dev         # local website, API and database on http://localhost:8787
 npm run types       # regenerate types after changing wrangler.jsonc; run once before typecheck
 npm run typecheck
 npm test
 ```
 
 Run the app against it from the Android emulator with
-`flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8787`.
+`flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8787/api`.

@@ -1,8 +1,15 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "dutylog-api",
+  "name": "dutylog",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
+  // The website. Its files are served without running the Worker, and any address
+  // that is neither a file nor under /api/ shows index.html (share links: /save).
+  "assets": {
+    "directory": "../site",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
   "observability": { "enabled": true },
   "d1_databases": [
     {
@@ -19,8 +26,6 @@
     }
   ],
   "vars": {
-    // The only website whose pages may call this API (site/delete-account.html).
-    "SITE_ORIGIN": "https://dutylogshare.web.app",
     // OAuth *web* client ID. Not a secret; must match serverClientId in the app.
     "GOOGLE_CLIENT_ID": "REPLACE_ME.apps.googleusercontent.com"
   }

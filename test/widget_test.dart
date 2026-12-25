@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:anjus_duties/config.dart';
 import 'package:anjus_duties/main.dart';
 import 'package:anjus_duties/models/duty_type.dart';
 import 'package:anjus_duties/models/roster.dart';
@@ -241,7 +242,7 @@ void main() {
       await tester.tap(confirm);
       await tester.pumpAndSettle();
       expect(requests.single.method, 'DELETE');
-      expect(requests.single.url.path, '/account');
+      expect(requests.single.url.path, '/api/account');
       expect(google.disconnected, isTrue);
       expect(await loadSessionToken(), isNull);
       expect((await loadRosters()).single.name, 'Bob');
@@ -274,7 +275,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Privacy policy'));
     await tester.pumpAndSettle();
-    expect(launcher.opened, 'https://dutylogshare.web.app/privacy.html');
+    expect(launcher.opened, privacyPolicyUrl);
     expect(launcher.mode, PreferredLaunchMode.externalApplication);
     expect(find.textContaining('Could not open'), findsNothing);
 

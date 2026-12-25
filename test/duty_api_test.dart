@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:anjus_duties/config.dart';
 import 'package:anjus_duties/models/duty.dart';
 import 'package:anjus_duties/models/duty_data.dart';
 import 'package:anjus_duties/models/roster.dart';
@@ -83,7 +84,7 @@ void main() {
           owned, DateTime(2026, 12, 1), DateTime(2026, 12, 31));
       expect(duties.single.date, DateTime.utc(2026, 12, 25));
       expect(duties.single.comment, 'Päivä');
-      expect(requests.single.url.path, '/rosters/r1/duties');
+      expect(requests.single.url.path, '/api/rosters/r1/duties');
       expect(requests.single.url.query, 'from=2026-12-01&to=2026-12-31');
       expect(requests.single.headers['Authorization'], 'Bearer secret');
     });
@@ -91,7 +92,7 @@ void main() {
     test('shared rosters send the share token, never the session', () async {
       final api = apiReturning(200, {'duties': []});
       await api.fetchDuties(shared, DateTime(2026), DateTime(2026));
-      expect(requests.single.url.path, '/shared/duties');
+      expect(requests.single.url.path, '/api/shared/duties');
       expect(requests.single.headers['Authorization'], 'Bearer old');
     });
 
@@ -128,7 +129,7 @@ void main() {
     });
 
     test('old and unrelated links are ignored', () {
-      const base = 'https://dutylogshare.web.app';
+      const base = siteUrl;
       expect(
           rosterFromShareLink(Uri.parse('$base/save?name=A&apiKey=b')), isNull);
       expect(rosterFromShareLink(Uri.parse('$base/#token=b')), isNull);

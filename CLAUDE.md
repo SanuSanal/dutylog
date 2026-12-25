@@ -45,7 +45,7 @@ State is plain `setState`, with no state-management library, DI or named routes.
 
 `store/` holds the Play Store icon, banner, screenshots (`make_screenshots.py` frames them) and listing text (`listing.md`). `store/make_icons.py` draws them, the launcher icon and the splash image from one definition; change the logo there, never in the generated files.
 
-`site/` holds the privacy policy and the account deletion page for `dutylogshare.web.app`, whose own project is elsewhere. Keep `privacy.html` true whenever the app or Worker starts or stops storing or sending something; when the updater goes, so does its GitHub entry for the app. The Worker lets browsers call it only from `SITE_ORIGIN`.
+`site/` is the website: plain HTML, CSS and JavaScript with no build step, served by the Worker next to the API (`/api/*`). Everything in that folder is public. `index.html` answers `/` and `/save`; `links.js` is tested in `worker/test/`. Keep `privacy.html` true whenever the app or Worker starts or stops storing or sending something; when the updater goes, so does its GitHub entry for the app, and the download links change to Google Play. `.well-known/assetlinks.json` lists the signing keys whose app may open share links. The site's address is in `lib/config.dart` (`siteUrl`), `AndroidManifest.xml`, `site/index.html` and `store/listing.md`. The old site, `dutylogshare.web.app` on Firebase, only serves links made by v0.2.2 and earlier.
 
 ### Data contracts
 
@@ -57,7 +57,7 @@ State is plain `setState`, with no state-management library, DI or named routes.
 
 **Dates**: `yyyy-MM-dd` in the API and `Duty.date` as UTC midnight in Dart, so that it equals the UTC days `table_calendar` passes. A local `DateTime` will silently miss `dayMarkers[day]` lookups; use `dayOf()`. The API allows at most 100 days per request.
 
-**Share link**: `https://dutylogshare.web.app/save?name=…#token=…`, handled by `app_links` in `HomePage`. The token is in the fragment so that the website never receives it. Flutter's own deep linking is disabled in `AndroidManifest.xml`.
+**Share link**: `<siteUrl>/save?name=…#token=…`, handled by `app_links` in `HomePage`. The token is in the fragment so that the website never receives it. Flutter's own deep linking is disabled in `AndroidManifest.xml`.
 
 ## Releasing
 

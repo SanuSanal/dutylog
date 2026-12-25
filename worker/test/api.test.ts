@@ -28,7 +28,7 @@ async function call(
   });
   if (token) headers.set("Authorization", `Bearer ${token}`);
   const response = await worker.fetch!(
-    new Request(`https://api.test${path}`, {
+    new Request(`https://api.test/api${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -131,35 +131,27 @@ describe("sign-in", () => {
   });
 });
 
-describe("browser access", () => {
-  const from = (origin: string, method: string) =>
+describe("addresses", () => {
+  const send = (path: string, method: string) =>
     worker.fetch!(
-      new Request("https://api.test/account", {
+      new Request(`https://api.test${path}`, {
         method,
-        headers: { Origin: origin },
+        headers: { Origin: "https://evil.example" },
       }) as never,
       env,
       {} as never,
     );
 
-  it("is allowed for the DutyLog site only", async () => {
-    const allowed = "Access-Control-Allow-Origin";
-    const preflight = await from(env.SITE_ORIGIN, "OPTIONS");
-    expect(preflight.status).toBe(204);
-    expect(preflight.headers.get(allowed)).toBe(env.SITE_ORIGIN);
-    expect(preflight.headers.get("Access-Control-Allow-Methods")).toContain(
-      "DELETE",
-    );
+  it("only answers under /api", async () => {
+    expect((await send("/shared/duties", "GET")).status).toBe(404);
+    expect((await send("/api/shared/duties", "GET")).status).toBe(403);
+  });
 
-    // Errors must be readable by the page too.
-    const denied = await from(env.SITE_ORIGIN, "DELETE");
-    expect(denied.status).toBe(401);
-    expect(denied.headers.get(allowed)).toBe(env.SITE_ORIGIN);
-
+  it("gives other websites no access", async () => {
     for (const method of ["OPTIONS", "DELETE"]) {
-      const other = await from("https://evil.example", method);
-      expect(other.status).toBe(401);
-      expect(other.headers.has(allowed)).toBe(false);
+      const response = await send("/api/account", method);
+      expect(response.status).toBe(401);
+      expect(response.headers.has("Access-Control-Allow-Origin")).toBe(false);
     }
   });
 });

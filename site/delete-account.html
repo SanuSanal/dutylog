@@ -60,11 +60,10 @@
   <h2>Delete it in the app instead</h2>
   <p>Open DutyLog, tap the people icon at the top right to open <strong>Duty rosters</strong>, then tap <strong>Delete account</strong> at the bottom. To delete just one roster and its duties, tap the three dots next to it, then <strong>Delete roster</strong>.</p>
 
-  <p class="muted"><a href="/privacy.html">Privacy policy</a> · Need help? <a href="mailto:sanalmachingal37@gmail.com">sanalmachingal37@gmail.com</a></p>
+  <p class="muted"><a href="/privacy">Privacy policy</a> · Need help? <a href="mailto:sanalmachingal37@gmail.com">sanalmachingal37@gmail.com</a></p>
 </main>
 <script>
-  // Public settings: the same values as in lib/config.dart.
-  const API = "https://dutylog-api.REPLACE_ME.workers.dev";
+  // Public setting: the same value as in lib/config.dart.
   const GOOGLE_CLIENT_ID = "REPLACE_ME.apps.googleusercontent.com";
 
   const el = (id) => document.getElementById(id);
@@ -80,7 +79,7 @@
     if (body) headers["Content-Type"] = "application/json";
     let response;
     try {
-      response = await fetch(API + path, { method, headers, body: body && JSON.stringify(body) });
+      response = await fetch("/api" + path, { method, headers, body: body && JSON.stringify(body) });
     } catch {
       throw new Error("Could not reach DutyLog. Check your connection and try again.");
     }
