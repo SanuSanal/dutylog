@@ -12,6 +12,7 @@ NAVY, GOLD, CORAL, BLUE = "#27306B", "#FFC857", "#F2896B", "#9AD0F0"
 # 256 x 256 canvas.
 BAR_W, BAR_H = 92, 38
 BARS = [(46, 59, GOLD), (82, 109, CORAL), (118, 159, BLUE)]
+TAGLINE = "Know your next shift"
 RES = Path("android/app/src/main/res")
 SS = 4  # drawn larger, then scaled down for smooth edges
 
@@ -59,6 +60,10 @@ def vector(colors, scale=0.3):
 """
 
 
+def font(size):
+    return ImageFont.truetype("assets/fonts/Acme-Regular.ttf", size * SS)
+
+
 def write(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8", newline="\n")
@@ -91,6 +96,13 @@ def main():
     draw_mark(splash, 3 * SS, 384 * SS, 384 * SS)
     splash.resize((768, 768), Image.Resampling.LANCZOS).save("store/splash.png")
 
+    # Android 12 and later shows this below the icon, at 200 x 80 dp.
+    tagline = Image.new("RGBA", (800 * SS, 320 * SS), (0, 0, 0, 0))
+    ImageDraw.Draw(tagline).text((400 * SS, 160 * SS), TAGLINE, font=font(84),
+                                 fill=GOLD, anchor="mm")
+    tagline.resize((800, 320), Image.Resampling.LANCZOS).save(
+        "store/splash-tagline.png")
+
     # Google Play rounds the corners itself.
     tile(512, 0).convert("RGB").save("store/play-icon-512.png")
     tile(512, 0.22).save("store/logo.png")
@@ -98,11 +110,9 @@ def main():
     banner = Image.new("RGB", (1024 * SS, 500 * SS), NAVY)
     draw_mark(banner, 1.55 * SS, 265 * SS, 250 * SS)
     draw = ImageDraw.Draw(banner)
-    font = lambda size: ImageFont.truetype("assets/fonts/Acme-Regular.ttf",
-                                           size * SS)
     draw.text((470 * SS, 222 * SS), "DutyLog", font=font(124), fill="white",
               anchor="lm")
-    draw.text((474 * SS, 332 * SS), "Know your next shift", font=font(48),
+    draw.text((474 * SS, 332 * SS), TAGLINE, font=font(48),
               fill=GOLD, anchor="lm")
     banner.resize((1024, 500), Image.Resampling.LANCZOS).save("store/play-banner-1024x500.png")
 

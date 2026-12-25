@@ -107,9 +107,13 @@ flutter:
 # After a change, run: dart run flutter_native_splash:create
 flutter_native_splash:
   color: "#27306B"
-  image: store/splash.png # made by store/make_icons.py
+  # Both images are made by store/make_icons.py.
+  image: store/splash.png
+  branding: store/splash-tagline.png
+  branding_bottom_padding: 24
   android: true
   ios: false
   web: false
   android_12:
     color: "#27306B" # shows the launcher icon, which has the same background
+    branding: store/splash-tagline.png
