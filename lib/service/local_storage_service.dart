@@ -7,6 +7,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 const _rostersKey = 'rosters';
 const _sessionKey = 'session';
 
+/// Picks up changes made by another isolate.
+Future<void> reloadStorage() async =>
+    (await SharedPreferences.getInstance()).reload();
+
 Future<List<Roster>> loadRosters() async {
   final prefs = await SharedPreferences.getInstance();
   final stored = prefs.getString(_rostersKey);

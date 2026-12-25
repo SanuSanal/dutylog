@@ -39,6 +39,7 @@ State is plain `setState`, with no state-management library, DI or named routes.
 - `lib/screens/duty_calendar_page.dart` → `lib/widget/calendar_widget.dart` → `lib/screens/edit_duty_page.dart`: month view, then tap a day to edit (owners only). The edit page pops `true` after saving, which triggers a refetch.
 - `lib/service/duty_api.dart`: every HTTP call. Failures are `ApiException`s whose message can be shown to users. A 401 clears the saved session.
 - `lib/service/auth_service.dart`: Google sign-in, sign-out, account deletion and syncing owned rosters.
+- `lib/service/widget_service.dart` → `android/app/src/main/kotlin/com/unidexis/dutylog/DutyWidget.kt`: the home screen widget. Dart saves 60 days of duties, labels and colours as JSON (only if a widget exists); Kotlin only draws it, so a new day needs no connection. It is refreshed when the app is left and every 3 hours in the background. Large widgets show the scene, smaller ones only text; `store/make_scenes.py` makes the scenes for both the app and the widget.
 - `lib/service/local_storage_service.dart`: rosters and the session token in SharedPreferences.
 - `worker/src/index.ts` (routes, validation, SQL) and `worker/src/auth.ts` (Google ID token checks, token hashing). Schema changes need a new file in `worker/migrations/`.
 

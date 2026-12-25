@@ -13,7 +13,11 @@ class ApiException implements Exception {
   final String message;
   final bool isSignedOut;
 
-  const ApiException(this.message, {this.isSignedOut = false});
+  /// The server did not answer.
+  final bool isOffline;
+
+  const ApiException(this.message,
+      {this.isSignedOut = false, this.isOffline = false});
 
   @override
   String toString() => message;
@@ -111,7 +115,8 @@ class DutyApi {
           .timeout(const Duration(seconds: 20));
     } on Exception {
       throw const ApiException(
-          'Could not reach DutyLog. Check your connection.');
+          'Could not reach DutyLog. Check your connection.',
+          isOffline: true);
     }
 
     final json = _decode(response);

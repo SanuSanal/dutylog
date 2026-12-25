@@ -1,9 +1,11 @@
-"""Draws the pictures behind each duty and on the welcome page.
+"""Draws the pictures behind each duty, on the welcome page and on the widget.
 
 One landscape at five times of day. File names match the DutyType enum.
 Run from the repository root: python store/make_scenes.py
 """
 import random
+import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 OUT=Path("assets/scenes")
@@ -99,3 +101,48 @@ for i,body in enumerate((scene('morning'),scene('evening'),scene('night',moon=82
     (a,b),(c,d)=CUTS[i],CUTS[i+1]
     o+=f'<clipPath id="cut{i}"><path d="M{a+7} 0H{c-7}L{d-7} {H}H{b+7}Z"/></clipPath><g clip-path="url(#cut{i})">{body}</g>'
 write('welcome',o)
+
+# The widget cannot show SVGs, so it gets the same scenes as Android vectors.
+RES=Path("android/app/src/main/res/drawable")
+def num(v): return f"{v:g}"
+def oval(x,y,rx,ry): return f"M{num(x-rx)} {num(y)}a{num(rx)} {num(ry)} 0 1 0 {num(2*rx)} 0a{num(rx)} {num(ry)} 0 1 0 {num(-2*rx)} 0Z"
+def shape(e,tag):
+    f=lambda k:float(e.get(k,0))
+    if tag=='path': return e.get('d')
+    if tag=='circle': return oval(f('cx'),f('cy'),f('r'),f('r'))
+    if tag=='ellipse': return oval(f('cx'),f('cy'),f('rx'),f('ry'))
+    x,y,w,h=map(f,('x','y','width','height'));r=min(f('rx'),w/2,h/2)
+    a=f"a{num(r)} {num(r)} 0 0 1 " if r else None
+    if not r: return f"M{num(x)} {num(y)}h{num(w)}v{num(h)}h{num(-w)}Z"
+    return f"M{num(x+r)} {num(y)}h{num(w-2*r)}{a}{num(r)} {num(r)}v{num(h-2*r)}{a}{num(-r)} {num(r)}h{num(2*r-w)}{a}{num(-r)} {num(-r)}v{num(2*r-h)}{a}{num(r)} {num(-r)}Z"
+def convert(e,sky,style=None):
+    tag=e.tag.split('}')[-1];style={**(style or {}),**{k:v for k,v in e.attrib.items() if k in('fill','stroke','stroke-width','stroke-linecap')}}
+    if tag in('defs','svg','g'):
+        if tag=='defs': return ''
+        body=''.join(convert(c,sky,style) for c in e);t=e.get('transform')
+        if not t: return body
+        return group(t,body)
+    a=[f'android:pathData="{shape(e,tag)}"'];fill=style.get('fill','none')
+    if fill not in('none',) and not fill.startswith('url'):
+        a.append(f'android:fillColor="{fill}"')
+        if e.get('opacity') not in(None,'1'): a.append(f'android:fillAlpha="{e.get("opacity")}"')
+    if style.get('stroke'):
+        a+=[f'android:strokeColor="{style["stroke"]}"',f'android:strokeWidth="{style["stroke-width"]}"']
+        if style.get('stroke-linecap'): a.append('android:strokeLineCap="round"')
+    out='<path '+' '.join(a)
+    if fill.startswith('url'):
+        out+=(f'><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="{H}">'
+              f'<item android:offset="0" android:color="{sky[0]}"/><item android:offset="0.62" android:color="{sky[1]}"/><item android:offset="1" android:color="{sky[1]}"/></gradient></aapt:attr></path>\n')
+    else: out+='/>\n'
+    return group(e.get('transform'),out) if e.get('transform') else out
+def group(t,body):
+    a=''
+    m=re.search(r'translate\(([-\d.]+) ([-\d.]+)\)',t);k=re.search(r'scale\(([-\d.]+)(?: ([-\d.]+))?\)',t)
+    if m: a+=f' android:translateX="{m[1]}" android:translateY="{m[2]}"'
+    if k: a+=f' android:scaleX="{k[1]}" android:scaleY="{k[2] or k[1]}"'
+    return f'<group{a}>\n{body}</group>\n'
+for n in S:
+    body=convert(ET.parse(OUT/f"{n}.svg").getroot(),S[n]['sky'])
+    (RES/f"scene_{n}.xml").write_text('<?xml version="1.0" encoding="utf-8"?>\n<!-- Made by store/make_scenes.py -->\n'
+        '<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"\n'
+        f'    android:width="{W/2:g}dp" android:height="{H/2:g}dp" android:viewportWidth="{W}" android:viewportHeight="{H}">\n{body}</vector>\n',newline="\n")

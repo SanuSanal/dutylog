@@ -75,3 +75,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Swipeable widgets on every Android version.
+    implementation "androidx.core:core-remoteviews:1.1.0"
+}

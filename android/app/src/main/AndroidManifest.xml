@@ -43,6 +43,23 @@
                 <data android:scheme="https" android:host="dutylogshare.web.app" android:pathPrefix="/save" />
             </intent-filter>
         </activity>
+        <receiver
+            android:name=".DutyWidget"
+            android:exported="true"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/duty_widget" />
+        </receiver>
+        <!-- Runs lib/service/widget_service.dart when the widget needs newer duties. -->
+        <receiver
+            android:name="es.antonborri.home_widget.HomeWidgetBackgroundReceiver"
+            android:exported="false" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

@@ -12,6 +12,7 @@ import 'package:anjus_duties/models/roster.dart';
 import 'package:anjus_duties/service/auth_service.dart';
 import 'package:anjus_duties/service/duty_api.dart';
 import 'package:anjus_duties/service/local_storage_service.dart';
+import 'package:anjus_duties/service/widget_service.dart';
 import 'package:anjus_duties/util/theme.dart';
 import 'package:anjus_duties/util/utils.dart';
 import 'package:anjus_duties/widget/top_bar.dart';
@@ -36,6 +37,12 @@ class HomePageState extends State<HomePage> {
   late AppLinks _appLinks;
   StreamSubscription<Uri>? _linkSubscription;
 
+  /// A tapped widget decides which roster to show, not the home roster.
+  bool _openedFromWidget = false;
+
+  /// Leaving the app is when the widget is seen next, after any edits.
+  late final AppLifecycleListener _lifecycle;
+
   Future<DutyData>? _dutyData;
   List<Roster> _rosters = [];
   int _selected = 0;
@@ -48,12 +55,14 @@ class HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(onHide: refreshWidget);
     _initDeepLinks();
     _loadRosters();
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _linkSubscription?.cancel();
     super.dispose();
   }
@@ -62,6 +71,14 @@ class HomePageState extends State<HomePage> {
     _appLinks = AppLinks();
 
     _linkSubscription = _appLinks.uriLinkStream.listen((uri) async {
+      if (rosterIndexFromWidgetLink(uri) case final index?) {
+        if (!mounted) return;
+        _openedFromWidget = true;
+        Navigator.popUntil(context, (route) => route.isFirst);
+        await _reloadRosters();
+        if (index < _rosters.length) _select(index);
+        return;
+      }
       final shared = rosterFromShareLink(uri);
       if (shared == null) return;
       await saveRosters(addSharedRoster(await loadRosters(), shared));
@@ -72,7 +89,7 @@ class HomePageState extends State<HomePage> {
   Future<void> _loadRosters() async {
     await _reloadRosters();
     final home = _rosters.indexWhere((roster) => roster.isHome);
-    if (home > 0) _select(home);
+    if (home > 0 && !_openedFromWidget) _select(home);
 
     if (await loadSessionToken() == null) return;
     try {
