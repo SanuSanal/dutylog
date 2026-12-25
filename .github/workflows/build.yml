@@ -83,12 +83,21 @@ jobs:
           echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > ~/.android/keystore.jks
         shell: bash
 
-      - name: Build APK for all ABIs
+      - name: Build APKs and app bundle
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           flutter build apk --release --split-per-abi
+          flutter build appbundle --release
+
+      # For uploading to the Play Console by hand, so not part of the release.
+      - name: Keep app bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: play-store-bundle
+          path: build/app/outputs/bundle/release/*.aab
+          if-no-files-found: error
 
       - name: Install GitHub CLI
         run: sudo apt-get install gh

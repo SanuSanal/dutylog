@@ -37,7 +37,7 @@ State is plain `setState`, with no state-management library, DI or named routes.
 - `lib/screens/rosters_page.dart`: sign in/out, create, share, stop sharing, delete.
 - `lib/screens/duty_calendar_page.dart` → `lib/widget/calendar_widget.dart` → `lib/screens/edit_duty_page.dart`: month view, then tap a day to edit (owners only). The edit page pops `true` after saving, which triggers a refetch.
 - `lib/service/duty_api.dart`: every HTTP call. Failures are `ApiException`s whose message can be shown to users. A 401 clears the saved session.
-- `lib/service/auth_service.dart`: Google sign-in, sign-out and syncing owned rosters.
+- `lib/service/auth_service.dart`: Google sign-in, sign-out, account deletion and syncing owned rosters.
 - `lib/service/local_storage_service.dart`: rosters and the session token in SharedPreferences.
 - `worker/src/index.ts` (routes, validation, SQL) and `worker/src/auth.ts` (Google ID token checks, token hashing). Schema changes need a new file in `worker/migrations/`.
 
@@ -55,9 +55,10 @@ State is plain `setState`, with no state-management library, DI or named routes.
 
 ## Releasing
 
-Pushing a tag `vMAJOR.MINOR.PATCH` runs `.github/workflows/build.yml`. It sets the version in `pubspec.yaml` from the tag, increments the build number, builds split-per-ABI APKs, creates a GitHub release and pushes the version bump to `main`.
+Pushing a tag `vMAJOR.MINOR.PATCH` runs `.github/workflows/build.yml`. It sets the version in `pubspec.yaml` from the tag, increments the build number, builds split-per-ABI APKs and an app bundle (kept as the workflow artifact `play-store-bundle`), creates a GitHub release and pushes the version bump to `main`.
 
 - The build stops if `lib/config.dart` still contains `REPLACE_ME`.
+- **Before the first Play Store upload**, and not earlier, remove the in-app updater (`AppUpdateWidget`, `app_autoupdate`) and the `REQUEST_INSTALL_PACKAGES` permission, which Google Play does not allow.
 - Don't bump the version by hand; pull `main` after a release.
 - APK names come from `base.archivesName` in `android/app/build.gradle` and must match the paths in the workflow.
 - The commits titled "Update version to" with no version are from this workflow: `NEW_VERSION_NAME` isn't carried over to the commit step.
