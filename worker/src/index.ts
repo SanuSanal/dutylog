@@ -30,17 +30,34 @@ interface Roster {
 
 export default {
   async fetch(request, env): Promise<Response> {
-    try {
-      return await route(request, env);
-    } catch (error) {
-      if (error instanceof HttpError) {
-        return json({ error: error.message }, error.status);
-      }
-      console.error(error);
-      return json({ error: "Something went wrong" }, 500);
+    const fromSite = request.headers.get("Origin") === env.SITE_ORIGIN;
+    const response =
+      fromSite && request.method === "OPTIONS"
+        ? noContent()
+        : await respond(request, env);
+    if (fromSite) {
+      response.headers.set("Access-Control-Allow-Origin", env.SITE_ORIGIN);
+      response.headers.set("Access-Control-Allow-Methods", "GET, POST, DELETE");
+      response.headers.set(
+        "Access-Control-Allow-Headers",
+        "Authorization, Content-Type",
+      );
     }
+    return response;
   },
 } satisfies ExportedHandler<Env>;
+
+async function respond(request: Request, env: Env): Promise<Response> {
+  try {
+    return await route(request, env);
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return json({ error: error.message }, error.status);
+    }
+    console.error(error);
+    return json({ error: "Something went wrong" }, 500);
+  }
+}
 
 async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);

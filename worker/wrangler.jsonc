@@ -19,6 +19,8 @@
     }
   ],
   "vars": {
+    // The only website whose pages may call this API (site/delete-account.html).
+    "SITE_ORIGIN": "https://dutylogshare.web.app",
     // OAuth *web* client ID. Not a secret; must match serverClientId in the app.
     "GOOGLE_CLIENT_ID": "REPLACE_ME.apps.googleusercontent.com"
   }

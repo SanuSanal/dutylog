@@ -131,6 +131,39 @@ describe("sign-in", () => {
   });
 });
 
+describe("browser access", () => {
+  const from = (origin: string, method: string) =>
+    worker.fetch!(
+      new Request("https://api.test/account", {
+        method,
+        headers: { Origin: origin },
+      }) as never,
+      env,
+      {} as never,
+    );
+
+  it("is allowed for the DutyLog site only", async () => {
+    const allowed = "Access-Control-Allow-Origin";
+    const preflight = await from(env.SITE_ORIGIN, "OPTIONS");
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get(allowed)).toBe(env.SITE_ORIGIN);
+    expect(preflight.headers.get("Access-Control-Allow-Methods")).toContain(
+      "DELETE",
+    );
+
+    // Errors must be readable by the page too.
+    const denied = await from(env.SITE_ORIGIN, "DELETE");
+    expect(denied.status).toBe(401);
+    expect(denied.headers.get(allowed)).toBe(env.SITE_ORIGIN);
+
+    for (const method of ["OPTIONS", "DELETE"]) {
+      const other = await from("https://evil.example", method);
+      expect(other.status).toBe(401);
+      expect(other.headers.has(allowed)).toBe(false);
+    }
+  });
+});
+
 describe("duties", () => {
   it("saves, overwrites and reads back a range", async () => {
     const token = await signIn("writer");

@@ -41,6 +41,8 @@ State is plain `setState`, with no state-management library, DI or named routes.
 - `lib/service/local_storage_service.dart`: rosters and the session token in SharedPreferences.
 - `worker/src/index.ts` (routes, validation, SQL) and `worker/src/auth.ts` (Google ID token checks, token hashing). Schema changes need a new file in `worker/migrations/`.
 
+`site/` holds the privacy policy and the account deletion page for `dutylogshare.web.app`, whose own project is elsewhere. Keep `privacy.html` true whenever the app or Worker starts or stops storing or sending something; when the updater goes, so does its GitHub entry for the app. The Worker lets browsers call it only from `SITE_ORIGIN`.
+
 ### Data contracts
 
 **Access**: a Google ID token is exchanged for a 180-day session token. Every `/rosters/:id` request must go through `ownedRoster()`, which returns 404 for other people's rosters. Share tokens only work on `GET /shared/duties`. The database stores only hashes of both tokens.

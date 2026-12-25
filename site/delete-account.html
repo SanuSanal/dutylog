@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Delete your DutyLog account</title>
+  <link rel="icon" href="/favicon.ico">
+  <style>
+    :root { color-scheme: light dark; --bg: #fef7ff; --card: #fff; --text: #1d1b20; --muted: #5b5663; --accent: #65558f; --line: #ddd5e5; --danger: #b3261e; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #141218; --card: #211f26; --text: #e6e0e9; --muted: #b5aebf; --accent: #d0bcff; --line: #3b3743; --danger: #f2b8b5; } }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, sans-serif; }
+    main { max-width: 42rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+    h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 .5rem; }
+    h2 { font-size: 1.2rem; margin: 2rem 0 .5rem; }
+    p, ul { margin: 0 0 1rem; }
+    ul { padding-left: 1.3rem; }
+    li { margin-bottom: .4rem; }
+    a { color: var(--accent); }
+    .muted { color: var(--muted); }
+    [hidden] { display: none !important; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; margin: 1.5rem 0; }
+    .card > :last-child { margin-bottom: 0; }
+    button { font: inherit; padding: .6rem 1.1rem; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--text); cursor: pointer; margin: 0 .5rem .5rem 0; }
+    button.danger { background: #b3261e; border-color: #b3261e; color: #fff; }
+    button:disabled { opacity: .5; cursor: default; }
+    button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    #message { color: var(--danger); }
+    #message:empty { display: none; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Delete your DutyLog account</h1>
+  <p>DutyLog is an app by Unidexis. You can delete your account and its data here without installing the app.</p>
+
+  <div class="card">
+    <section id="sign-in">
+      <p>Sign in with the Google account you use in DutyLog. Nothing is deleted until you confirm.</p>
+      <div id="google-button"></div>
+      <noscript>This page needs JavaScript. You can also delete your account in the app.</noscript>
+    </section>
+    <section id="confirm" hidden>
+      <p id="summary"></p>
+      <p><strong>This cannot be undone.</strong></p>
+      <button id="delete" class="danger" type="button">Delete my account</button>
+      <button id="cancel" type="button">Cancel</button>
+    </section>
+    <p id="done" hidden>Your account and its data have been deleted. You can now remove the app from your phone.</p>
+    <p id="message" role="alert"></p>
+  </div>
+
+  <h2>What gets deleted</h2>
+  <ul>
+    <li>Your name and Google account number</li>
+    <li>All your rosters, duties and comments</li>
+    <li>Your sign-ins on every device, and every link you shared</li>
+  </ul>
+  <p>This happens straight away. Copies can remain in database backups for up to 30 days and in technical logs for up to 7 days.</p>
+
+  <h2>Delete it in the app instead</h2>
+  <p>Open DutyLog, tap the person icon at the top right to open <strong>Duty rosters</strong>, then tap <strong>Delete account</strong> at the bottom. To delete just one roster and its duties, tap the bin icon next to it.</p>
+
+  <p class="muted"><a href="/privacy.html">Privacy policy</a> · Need help? <a href="mailto:REPLACE_ME_CONTACT_EMAIL">REPLACE_ME_CONTACT_EMAIL</a></p>
+</main>
+<script>
+  // Public settings: the same values as in lib/config.dart.
+  const API = "https://dutylog-api.REPLACE_ME.workers.dev";
+  const GOOGLE_CLIENT_ID = "REPLACE_ME.apps.googleusercontent.com";
+
+  const el = (id) => document.getElementById(id);
+  let session = null;
+
+  function show(id) {
+    for (const part of ["sign-in", "confirm", "done"]) el(part).hidden = part !== id;
+  }
+
+  async function call(method, path, body) {
+    const headers = {};
+    if (session) headers.Authorization = `Bearer ${session}`;
+    if (body) headers["Content-Type"] = "application/json";
+    let response;
+    try {
+      response = await fetch(API + path, { method, headers, body: body && JSON.stringify(body) });
+    } catch {
+      throw new Error("Could not reach DutyLog. Check your connection and try again.");
+    }
+    const result = response.status === 204 ? {} : await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Something went wrong. Try again later.");
+    return result;
+  }
+
+  /** Runs action with the buttons disabled, then shows any error. */
+  async function run(action) {
+    el("message").textContent = "";
+    el("delete").disabled = el("cancel").disabled = true;
+    try {
+      await action();
+    } catch (error) {
+      el("message").textContent = error.message;
+    }
+    el("delete").disabled = el("cancel").disabled = false;
+  }
+
+  const onSignIn = ({ credential }) => run(async () => {
+    session = null;
+    const { token, name } = await call("POST", "/auth/google", { idToken: credential });
+    session = token;
+    const { rosters } = await call("GET", "/rosters");
+    const names = rosters.map((roster) => roster.name).join(", ");
+    el("summary").textContent = `Signed in${name ? ` as ${name}` : ""}. ` +
+      (names ? `These rosters will be deleted: ${names}.` : "This account has no rosters.");
+    show("confirm");
+  });
+
+  el("delete").onclick = () => run(async () => {
+    await call("DELETE", "/account");
+    session = null;
+    show("done");
+  });
+
+  el("cancel").onclick = () => run(async () => {
+    show("sign-in");
+    try {
+      await call("POST", "/auth/logout");
+    } finally {
+      session = null;
+    }
+  });
+
+  function startGoogle() {
+    google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onSignIn });
+    google.accounts.id.renderButton(el("google-button"), { theme: "outline", size: "large" });
+  }
+
+  function googleFailed() {
+    el("message").textContent = "Google sign-in could not load. Reload the page, or delete your account in the app.";
+  }
+</script>
+<script src="https://accounts.google.com/gsi/client" async onload="startGoogle()" onerror="googleFailed()"></script>
+</body>
+</html>
