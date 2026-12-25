@@ -1,12 +1,15 @@
 import 'dart:convert';
 
 import 'package:anjus_duties/main.dart';
+import 'package:anjus_duties/models/duty_type.dart';
 import 'package:anjus_duties/models/roster.dart';
 import 'package:anjus_duties/screens/duty_calendar_page.dart';
 import 'package:anjus_duties/screens/edit_duty_page.dart';
+import 'package:anjus_duties/screens/home_page.dart';
 import 'package:anjus_duties/screens/rosters_page.dart';
 import 'package:anjus_duties/service/duty_api.dart';
 import 'package:anjus_duties/service/local_storage_service.dart';
+import 'package:anjus_duties/util/utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
@@ -76,9 +79,8 @@ void main() {
     });
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
-    expect(find.textContaining("Bob's Duties", findRichText: true),
-        findsOneWidget);
-    expect(find.text('Today: Not added'), findsOneWidget);
+    expect(find.text("Bob's duties"), findsOneWidget);
+    expect(find.text('Not added'), findsOneWidget);
   });
 
   testWidgets('swiping works on an error page', (tester) async {
@@ -94,8 +96,82 @@ void main() {
     expect(find.text('Nope'), findsOneWidget);
     await tester.flingFrom(const Offset(600, 500), const Offset(-300, 0), 1000);
     await tester.pumpAndSettle();
-    expect(find.textContaining("Eve's Duties", findRichText: true),
-        findsOneWidget);
+    expect(find.text("Eve's duties"), findsOneWidget);
+  });
+
+  testWidgets('home names today, the next duty and the week', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'session': 's',
+      'rosters': jsonEncode([shared, owned]),
+    });
+    final today = dayOf(DateTime.now());
+    respond = (_) => http.Response(
+        jsonEncode({
+          'rosters': [
+            {'id': 'r1', 'name': 'Anju'}
+          ],
+          'duties': [
+            {'date': toIsoDate(today), 'type': 'N', 'comment': ''},
+            {
+              'date': toIsoDate(today.add(const Duration(days: 2))),
+              'type': 'E',
+              'comment': ''
+            },
+          ],
+        }),
+        200);
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    expect(find.text('Night duty'), findsOneWidget);
+    expect(find.text('Next: Evening duty'), findsOneWidget);
+    expect(find.byIcon(DutyType.off.icon), findsNWidgets(5));
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Anju'));
+    await tester.pumpAndSettle();
+    expect(find.text("Anju's duties"), findsOneWidget);
+  });
+
+  testWidgets('every page fits a small phone with large text', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    // Pages that overflow throw, which fails the test.
+    for (final rosters in [
+      <Roster>[],
+      [owned, shared]
+    ]) {
+      SharedPreferences.setMockInitialValues(
+          {'session': 's', 'rosters': jsonEncode(rosters)});
+      respond = (_) => http.Response(
+          jsonEncode({
+            'rosters': [
+              if (rosters.isNotEmpty) {'id': 'r1', 'name': 'Anju'}
+            ],
+            'duties': [
+              {
+                'date': toIsoDate(DateTime.now()),
+                'type': 'E',
+                'comment': 'Swapped with Priya'
+              }
+            ],
+          }),
+          200);
+      for (final page in <Widget>[
+        const HomePage(),
+        const RostersPage(),
+        const DutyCalendarPage(roster: owned),
+        EditDutyPage(
+            editingDate: DateTime.utc(2026, 9, 30),
+            dutyType: 'E',
+            comment: 'Swapped',
+            roster: owned),
+      ]) {
+        await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: page));
+        await tester.pumpAndSettle();
+      }
+    }
   });
 
   Future<void> openCalendarAndTapDay(WidgetTester tester, Roster roster) async {
@@ -108,19 +184,20 @@ void main() {
 
   testWidgets('an owner can edit a day', (tester) async {
     await openCalendarAndTapDay(tester, owned);
+    await tester.tap(find.text('Night'));
     await tester.enterText(find.byType(TextField), 'Swap');
-    await tester.tap(find.text('Submit'));
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     final put = requests.singleWhere((r) => r.method == 'PUT');
     expect(put.url.path, endsWith('-15'));
-    expect(jsonDecode(put.body), {'type': 'O', 'comment': 'Swap'});
+    expect(jsonDecode(put.body), {'type': 'N', 'comment': 'Swap'});
     expect(find.byType(EditDutyPage), findsNothing);
   });
 
   testWidgets('a failed save keeps the edit page open', (tester) async {
     await openCalendarAndTapDay(tester, owned);
     respond = (_) => http.Response('{"error": "Nope"}', 500);
-    await tester.tap(find.text('Submit'));
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(find.byType(EditDutyPage), findsOneWidget);
     expect(find.text('Nope'), findsOneWidget);
@@ -216,7 +293,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sign in with Google'), findsOneWidget);
     expect(find.text('Shared with you'), findsOneWidget);
-    expect(find.byIcon(Icons.share), findsNothing);
+    expect(find.byIcon(Icons.share_rounded), findsNothing);
     expect(find.text('Delete account'), findsNothing);
     expect(find.text('Privacy policy'), findsOneWidget);
   });

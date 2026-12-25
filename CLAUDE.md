@@ -33,6 +33,7 @@ The git-ignored `.env` is no longer used by the app. Only `worker/scripts/import
 
 State is plain `setState`, with no state-management library, DI or named routes. Screens call services directly and navigate with `MaterialPageRoute`.
 
+- `lib/util/theme.dart`: light and dark themes. Take colours from the theme or `DutyType`, never fixed ones, or dark mode breaks. The `Acme` font is for headings only.
 - `lib/screens/home_page.dart`: the hub. Holds the roster list, selected roster and `Future<DutyData>`; handles share links, swiping between rosters, the "home" roster, screenshot sharing, and the in-app updater (`AppUpdateWidget`, which checks GitHub releases).
 - `lib/screens/rosters_page.dart`: sign in/out, create, share, stop sharing, delete.
 - `lib/screens/duty_calendar_page.dart` → `lib/widget/calendar_widget.dart` → `lib/screens/edit_duty_page.dart`: month view, then tap a day to edit (owners only). The edit page pops `true` after saving, which triggers a refetch.
@@ -49,7 +50,7 @@ State is plain `setState`, with no state-management library, DI or named routes.
 
 **Roster** (`lib/models/roster.dart`): either owned (`id` set, editable) or shared (`shareToken` set, view-only). Owned ones are replaced from the server on sync; shared ones exist only on the device. The old SharedPreferences key `users` held Google Sheet IDs and is ignored.
 
-**Duty types**: `M` morning, `E` evening, `D` day, `N` night, `O` off. There is no shared enum. Adding or changing one means updating `duty_page.dart`, `duty_calendar_page.dart` (legend), `calendar_widget.dart` (cells), `edit_duty_page.dart` (dropdown), the Worker's `DUTY_TYPES`, the import script and the D1 `CHECK` constraint. A day with no entry counts as off.
+**Duty types**: `M` morning, `E` evening, `D` day, `N` night, `O` off. Labels, icons and colours are in the `DutyType` enum (`lib/models/duty_type.dart`), which every page uses. Adding or changing one means updating that enum, the picture chosen in `duty_page.dart`, the Worker's `DUTY_TYPES`, the import script and the D1 `CHECK` constraint. A day with no entry counts as off.
 
 **Dates**: `yyyy-MM-dd` in the API and `Duty.date` as UTC midnight in Dart, so that it equals the UTC days `table_calendar` passes. A local `DateTime` will silently miss `dayMarkers[day]` lookups; use `dayOf()`. The API allows at most 100 days per request.
 

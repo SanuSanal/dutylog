@@ -1,8 +1,10 @@
 import 'package:anjus_duties/models/duty.dart';
+import 'package:anjus_duties/models/duty_type.dart';
 import 'package:anjus_duties/models/roster.dart';
 import 'package:anjus_duties/screens/edit_duty_page.dart';
 import 'package:anjus_duties/widget/comment_list_widget.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 class CalendarWidget extends StatelessWidget {
@@ -12,9 +14,10 @@ class CalendarWidget extends StatelessWidget {
   final Future<void> Function({DateTime? focusDay}) fetchData;
   final Roster roster;
 
+  /// Shown between the month and its comments.
+  final Widget legend;
+
   final DateTime _now = DateTime.now();
-  late final DateTime lastDayOfPreviousMonth;
-  late final DateTime firstDayOfNextMonth;
 
   CalendarWidget(
       {super.key,
@@ -22,33 +25,44 @@ class CalendarWidget extends StatelessWidget {
       required this.focusDate,
       required this.fetchData,
       required this.commentList,
-      required this.roster}) {
-    DateTime firstDayOfCurrentMonth =
-        DateTime(focusDate.year, focusDate.month, 1);
-    lastDayOfPreviousMonth =
-        firstDayOfCurrentMonth.subtract(const Duration(days: 1));
-
-    firstDayOfNextMonth = (focusDate.month < 12)
-        ? DateTime(focusDate.year, focusDate.month + 1, 1)
-        : DateTime(focusDate.year + 1, 1, 1);
-  }
+      required this.roster,
+      required this.legend});
 
   @override
   Widget build(BuildContext context) {
-    final Color textAndBorderColor = Colors.grey[900]!;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final weekdayStyle = theme.textTheme.labelMedium!
+        .copyWith(color: colors.onSurfaceVariant, fontWeight: FontWeight.w600);
 
     return Column(
       children: [
         TableCalendar(
-          firstDay: lastDayOfPreviousMonth,
-          lastDay: firstDayOfNextMonth,
+          // One day either side of this month lets the arrows and swipes work.
+          firstDay: DateTime(focusDate.year, focusDate.month, 0),
+          lastDay: DateTime(focusDate.year, focusDate.month + 1, 1),
           focusedDay: focusDate,
           calendarFormat: CalendarFormat.month,
           availableCalendarFormats: const {CalendarFormat.month: ''},
-          calendarStyle: const CalendarStyle(isTodayHighlighted: false),
+          rowHeight: 58,
+          daysOfWeekHeight: 28,
+          headerStyle: HeaderStyle(
+            titleCentered: true,
+            titleTextStyle: theme.textTheme.titleLarge!,
+            leftChevronIcon: Icon(Icons.chevron_left_rounded,
+                color: colors.onSurface, semanticLabel: 'Previous month'),
+            rightChevronIcon: Icon(Icons.chevron_right_rounded,
+                color: colors.onSurface, semanticLabel: 'Next month'),
+          ),
+          daysOfWeekStyle: DaysOfWeekStyle(
+              weekdayStyle: weekdayStyle, weekendStyle: weekdayStyle),
+          calendarStyle: const CalendarStyle(
+              isTodayHighlighted: false, outsideDaysVisible: false),
           onPageChanged: (focusedDay) => fetchData(focusDay: focusedDay),
           onDaySelected: (day, focusDay) async {
             if (!roster.isOwned) return;
+            // A message left on screen would cover the Save button.
+            ScaffoldMessenger.of(context).clearSnackBars();
             var result = await Navigator.push(
               context,
               MaterialPageRoute(
@@ -63,64 +77,81 @@ class CalendarWidget extends StatelessWidget {
             if (result != null && result as bool && context.mounted) {
               fetchData(focusDay: focusDay);
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Duty updated.')),
+                const SnackBar(content: Text('Duty saved')),
               );
             }
           },
           calendarBuilders: CalendarBuilders(
-            defaultBuilder: (context, date, _) {
-              String marker = dayMarkers[date] ?? '';
-              bool sameDay = isSameDate(date);
-              Color textColor = sameDay ? textAndBorderColor : Colors.black;
-              Color borderColor =
-                  sameDay ? textAndBorderColor : Colors.transparent;
-              Color cellColor;
-              switch (marker) {
-                case 'M':
-                  cellColor = const Color(0xFF50C878);
-                  break;
-                case 'E':
-                  cellColor = const Color(0xFF808000);
-                  break;
-                case 'D':
-                  cellColor = Colors.green;
-                  break;
-                case 'N':
-                  cellColor = Colors.grey;
-                  break;
-                default:
-                  cellColor = Colors.yellow;
-                  break;
-              }
-
-              return Container(
-                decoration: BoxDecoration(
-                  color: cellColor,
-                  borderRadius: BorderRadius.circular(6.0),
-                  border: _createBoxBorder(date, borderColor),
-                ),
-                margin: const EdgeInsets.all(4.0),
-                alignment: Alignment.center,
-                child: Text(
-                  '${date.day}',
-                  style: TextStyle(
-                    color: textColor,
-                    fontWeight: sameDay ? FontWeight.bold : FontWeight.normal,
-                  ),
-                ),
-              );
-            },
+            defaultBuilder: (context, date, _) => _buildDay(date, colors),
           ),
         ),
-        CommentListWidget(commentList: commentList)
+        legend,
+        CommentListWidget(commentList: commentList),
       ],
     );
   }
 
-  bool isSameDate(DateTime date) {
-    return (date.year == _now.year) &&
-        (date.month == _now.month) &&
-        (date.day == _now.day);
+  Widget _buildDay(DateTime date, ColorScheme colors) {
+    final type = DutyType.fromCode(dayMarkers[date]);
+    final isToday = isSameDay(date, _now);
+    final hasComment = _getCommentForTheDay(date) != '';
+
+    return Semantics(
+      label: [
+        DateFormat('EEEE d MMMM').format(date),
+        type.label,
+        if (isToday) 'today',
+        if (hasComment) 'has a comment',
+      ].join(', '),
+      button: roster.isOwned,
+      excludeSemantics: true,
+      child: Container(
+        margin: const EdgeInsets.all(2),
+        padding: const EdgeInsets.all(2),
+        // Today's ring sits outside the colour, so it shows on every duty.
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+              color: isToday ? colors.onSurface : Colors.transparent, width: 2),
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            color: type.color,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Stack(
+            children: [
+              Center(
+                child: FittedBox(
+                  child: Column(
+                    children: [
+                      Text(
+                        '${date.day}',
+                        style: TextStyle(
+                          fontSize: 16,
+                          height: 1.2,
+                          color: type.onColor,
+                          fontWeight:
+                              isToday ? FontWeight.w800 : FontWeight.w600,
+                        ),
+                      ),
+                      Icon(type.icon, size: 16, color: type.onColor),
+                    ],
+                  ),
+                ),
+              ),
+              if (hasComment)
+                Positioned(
+                  top: 5,
+                  right: 5,
+                  child:
+                      CircleAvatar(radius: 3.5, backgroundColor: type.onColor),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   String _getCommentForTheDay(DateTime day) {
@@ -128,13 +159,5 @@ class CalendarWidget extends StatelessWidget {
       if (duty.date == day) return duty.comment;
     }
     return '';
-  }
-
-  _createBoxBorder(DateTime day, Color borderColor) {
-    Color bottomBorderColor =
-        _getCommentForTheDay(day) != '' && !isSameDate(day)
-            ? Colors.red
-            : borderColor;
-    return Border.all(color: bottomBorderColor, width: 3.0);
   }
 }

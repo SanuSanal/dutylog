@@ -1,7 +1,6 @@
 import 'package:anjus_duties/models/duty.dart';
 import 'package:anjus_duties/widget/comment_card.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 class CommentListWidget extends StatelessWidget {
   final List<Duty> commentList;
@@ -10,26 +9,17 @@ class CommentListWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView.builder(
-      physics: const NeverScrollableScrollPhysics(),
-      shrinkWrap: true,
-      padding: const EdgeInsets.all(16.0),
-      itemCount: commentList.length,
-      itemBuilder: (context, index) {
-        final Duty commentData = commentList[index];
-        int date = commentData.date.day;
-        String weekdayString = DateFormat('EEEE').format(commentData.date);
-        return Column(
-          children: [
-            CommentCard(
-              day: date,
-              weekday: weekdayString,
-              comment: commentData.comment,
-            ),
-            const SizedBox(height: 16.0),
-          ],
-        );
-      },
+    if (commentList.isEmpty) return const SizedBox(height: 16);
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Text('Comments', style: Theme.of(context).textTheme.titleLarge),
+          for (final duty in commentList) CommentCard(duty: duty),
+        ],
+      ),
     );
   }
 }

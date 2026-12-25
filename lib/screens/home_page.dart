@@ -15,7 +15,6 @@ import 'package:anjus_duties/util/utils.dart';
 import 'package:app_autoupdate/app_autoupdate.dart';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
@@ -34,7 +33,6 @@ class HomePageState extends State<HomePage> {
   late AppLinks _appLinks;
   StreamSubscription<Uri>? _linkSubscription;
 
-  String _appVersion = '';
   Future<DutyData>? _dutyData;
   List<Roster> _rosters = [];
   int _selected = 0;
@@ -45,7 +43,6 @@ class HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _initDeepLinks();
-    _loadAppVersion();
     _loadRosters();
   }
 
@@ -145,127 +142,159 @@ class HomePageState extends State<HomePage> {
     }
   }
 
+  Future<void> _openRosters() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const RostersPage()),
+    );
+    await _reloadRosters();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final hasRosters = _rosters.isNotEmpty;
+    final isHome = hasRosters && _rosters[_selected].isHome;
     return Scaffold(
       appBar: AppBar(
-        title: RichText(
-          text: TextSpan(
-            text: _rosters.isEmpty
-                ? "DutyLog "
-                : "${_rosters[_selected].name}'s Duties ",
-            style: const TextStyle(
-              fontSize: 24,
-              fontFamily: 'Acme',
-              color: Colors.black,
-            ),
-            children: [
-              if (_appVersion.isNotEmpty)
-                TextSpan(
-                  text: 'v$_appVersion',
-                  style: const TextStyle(
-                      fontSize: 14,
-                      color: Colors.grey,
-                      fontFeatures: [FontFeature.subscripts()]),
-                ),
-            ],
-          ),
-        ),
+        title: Text(
+            hasRosters ? "${_rosters[_selected].name}'s duties" : 'DutyLog'),
         actions: [
-          Tooltip(
-            message: 'Share duty',
-            child: IconButton(
-              icon: const Icon(Icons.ios_share),
+          if (hasRosters) ...[
+            IconButton(
+              tooltip: 'Share duty',
+              icon: const Icon(Icons.ios_share_rounded),
               onPressed: _captureAndShare,
             ),
-          ),
-          Tooltip(
-            message: 'Set as home',
-            child: IconButton(
-              icon: _rosters.isNotEmpty && _rosters[_selected].isHome
-                  ? const Icon(Icons.star_rounded)
-                  : const Icon(Icons.star_border_rounded),
+            IconButton(
+              tooltip: isHome ? 'Remove as home' : 'Set as home',
+              icon:
+                  Icon(isHome ? Icons.star_rounded : Icons.star_border_rounded),
               onPressed: _toggleHomePage,
             ),
+          ],
+          IconButton(
+            tooltip: 'Duty rosters',
+            icon: const Icon(Icons.people_alt_rounded),
+            onPressed: _openRosters,
           ),
-          Tooltip(
-            message: 'Duty rosters',
-            child: IconButton(
-              icon: const Icon(Icons.person_add_alt_1_rounded),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const RostersPage()),
-                ).then((_) => _reloadRosters());
+          const SizedBox(width: 4),
+        ],
+      ),
+      body: Column(
+        children: [
+          if (_rosters.length > 1)
+            _RosterSwitcher(
+                rosters: _rosters, selected: _selected, onSelected: _select),
+          Expanded(
+            child: GestureDetector(
+              // Also catch swipes on empty areas, such as around an error
+              // message.
+              behavior: HitTestBehavior.opaque,
+              onHorizontalDragEnd: (DragEndDetails details) {
+                final velocity = details.primaryVelocity!;
+                if (velocity == 0 || _rosters.length < 2) return;
+                _select(
+                    (_selected + (velocity > 0 ? -1 : 1)) % _rosters.length);
               },
+              child: Screenshot(
+                controller: _screenshotController,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    hasRosters
+                        ? _buildDuties()
+                        : UserNotAdded(onOpenRosters: _openRosters),
+                    const AppUpdateWidget(
+                      owner: 'SanuSanal',
+                      repo: 'dutylog',
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ],
       ),
-      body: GestureDetector(
-        // Also catch swipes on empty areas, such as around an error message.
-        behavior: HitTestBehavior.opaque,
-        onHorizontalDragEnd: (DragEndDetails details) {
-          final velocity = details.primaryVelocity!;
-          if (velocity == 0 || _rosters.length < 2) return;
-          _select((_selected + (velocity > 0 ? -1 : 1)) % _rosters.length);
-        },
-        child: Screenshot(
-          controller: _screenshotController,
-          child: Stack(
-            children: [
-              _rosters.isEmpty
-                  ? const UserNotAdded()
-                  : FutureBuilder<DutyData>(
-                      future: _dutyData,
-                      builder: (BuildContext context,
-                          AsyncSnapshot<DutyData> snapshot) {
-                        if (snapshot.connectionState ==
-                            ConnectionState.waiting) {
-                          return const DataLoadingPage(
-                            message: 'Loading data, please wait...',
-                          );
-                        } else if (snapshot.hasError) {
-                          return ErrorLoadingDataPage(
-                            errorMessage: snapshot.error is ApiException
-                                ? '${snapshot.error}'
-                                : 'Failed to load data. Tap reload.',
-                            onReload: _reloadData,
-                          );
-                        } else if (snapshot.hasData) {
-                          DutyData dutyData = snapshot.data!;
-                          return DutyPage(
-                              todaysDutyType: dutyData.todaysDutyType,
-                              nextDuty: dutyData.nextDuty,
-                              nextDutyType: dutyData.nextDutyType,
-                              roster: _rosters[_selected]);
-                        } else {
-                          return ErrorLoadingDataPage(
-                            errorMessage:
-                                'Failed to load data. Click reload. \n Contact developer.',
-                            onReload: _reloadData,
-                          );
-                        }
-                      },
-                    ),
-              const AppUpdateWidget(
-                owner: 'SanuSanal',
-                repo: 'dutylog',
-              ),
-            ],
-          ),
-        ),
-      ),
+    );
+  }
+
+  Widget _buildDuties() {
+    return FutureBuilder<DutyData>(
+      future: _dutyData,
+      builder: (BuildContext context, AsyncSnapshot<DutyData> snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const DataLoadingPage(message: 'Loading duties…');
+        }
+        if (snapshot.hasData) {
+          return DutyPage(
+              dutyData: snapshot.data!, roster: _rosters[_selected]);
+        }
+        return ErrorLoadingDataPage(
+          errorMessage: snapshot.error is ApiException
+              ? '${snapshot.error}'
+              : 'Could not load duties.',
+          onReload: _reloadData,
+        );
+      },
     );
   }
 
   void _reloadData() => _select(_selected);
+}
 
-  Future<void> _loadAppVersion() async {
-    PackageInfo packageInfo = await PackageInfo.fromPlatform();
-    if (!mounted) return;
-    setState(() {
-      _appVersion = packageInfo.version;
+/// Names every roster, so that switching doesn't depend on finding the swipe.
+class _RosterSwitcher extends StatefulWidget {
+  final List<Roster> rosters;
+  final int selected;
+  final ValueChanged<int> onSelected;
+
+  const _RosterSwitcher(
+      {required this.rosters,
+      required this.selected,
+      required this.onSelected});
+
+  @override
+  State<_RosterSwitcher> createState() => _RosterSwitcherState();
+}
+
+class _RosterSwitcherState extends State<_RosterSwitcher> {
+  final _selectedKey = GlobalKey();
+
+  @override
+  void didUpdateWidget(_RosterSwitcher oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selected == widget.selected) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final chip = _selectedKey.currentContext;
+      if (chip == null) return;
+      Scrollable.ensureVisible(chip,
+          alignment: 0.5, duration: const Duration(milliseconds: 200));
     });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: Row(
+          spacing: 8,
+          children: [
+            for (final (index, roster) in widget.rosters.indexed)
+              ChoiceChip(
+                key: index == widget.selected ? _selectedKey : null,
+                showCheckmark: false,
+                // Your own roster and one shared with you can have one name.
+                avatar: roster.isOwned ? null : const Icon(Icons.link_rounded),
+                label: Text(roster.name),
+                selected: index == widget.selected,
+                onSelected: (_) => widget.onSelected(index),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }

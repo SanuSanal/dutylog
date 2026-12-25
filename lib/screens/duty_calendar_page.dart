@@ -1,8 +1,10 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:anjus_duties/models/duty.dart';
+import 'package:anjus_duties/models/duty_type.dart';
 import 'package:anjus_duties/models/roster.dart';
 import 'package:anjus_duties/service/duty_api.dart';
+import 'package:anjus_duties/screens/data_loading_page.dart';
 import 'package:anjus_duties/screens/error_loading_data_page.dart';
 import 'package:anjus_duties/util/utils.dart';
 import 'package:anjus_duties/widget/calendar_widget.dart';
@@ -68,11 +70,6 @@ class DutyCalendarPageState extends State<DutyCalendarPage> {
       ];
       _isLoading = false;
     });
-    if (duties.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Duty not added.')),
-      );
-    }
   }
 
   Future<void> _captureAndShare() async {
@@ -105,19 +102,18 @@ class DutyCalendarPageState extends State<DutyCalendarPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Duty calendar'),
+        title: Text("${widget.roster.name}'s calendar"),
         actions: [
-          Tooltip(
-            message: 'Share duty calendar',
-            child: IconButton(
-              icon: const Icon(Icons.ios_share),
-              onPressed: _isLoading || _error != null ? null : _captureAndShare,
-            ),
+          IconButton(
+            tooltip: 'Share duty calendar',
+            icon: const Icon(Icons.ios_share_rounded),
+            onPressed: _isLoading || _error != null ? null : _captureAndShare,
           ),
+          const SizedBox(width: 4),
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const DataLoadingPage(message: 'Loading duties…')
           : _error != null
               ? ErrorLoadingDataPage(
                   errorMessage: _error!,
@@ -128,17 +124,20 @@ class DutyCalendarPageState extends State<DutyCalendarPage> {
                   child: RepaintBoundary(
                     key: _captureKey,
                     child: Container(
-                      color: Colors.white,
-                      padding: const EdgeInsets.only(top: 16.0),
+                      // Shared as a picture, so it needs its own background.
+                      color: Theme.of(context).colorScheme.surface,
+                      padding: EdgeInsets.fromLTRB(
+                          8, 0, 8, MediaQuery.paddingOf(context).bottom),
                       child: Column(
                         children: [
-                          _initializeLegend(),
+                          _buildHint(),
                           CalendarWidget(
                             dayMarkers: _dayMarkers,
                             focusDate: _focusDate,
                             fetchData: _fetchData,
                             commentList: _commentList,
                             roster: widget.roster,
+                            legend: _buildLegend(),
                           ),
                         ],
                       ),
@@ -148,39 +147,57 @@ class DutyCalendarPageState extends State<DutyCalendarPage> {
     );
   }
 
-  Widget _buildLegend(String label, Color color) {
-    return Wrap(
-      children: [
-        Container(
-          width: 16,
-          height: 16,
-          color: color,
-        ),
-        const SizedBox(width: 8),
-        Text(label),
-      ],
+  Widget _buildHint() {
+    final theme = Theme.of(context);
+    final isEmpty = _dayMarkers.isEmpty;
+    return Text(
+      widget.roster.isOwned
+          ? isEmpty
+              ? 'No duties this month yet. Tap a day to add one.'
+              : 'Tap a day to edit it'
+          : isEmpty
+              ? 'No duties this month yet'
+              : 'View only',
+      textAlign: TextAlign.center,
+      style: theme.textTheme.bodyMedium
+          ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
     );
   }
 
-  _initializeLegend() {
+  Widget _buildLegend() {
     // Days without an entry are drawn as off days.
-    final dutyTypes = {..._dayMarkers.values, 'O'};
-
+    final codes = {..._dayMarkers.values, 'O'};
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8.0),
+      padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
       child: Wrap(
-        spacing: 8.0,
-        runSpacing: 5.0,
-        direction: Axis.horizontal,
+        spacing: 8,
+        runSpacing: 8,
         alignment: WrapAlignment.center,
         children: [
-          if (dutyTypes.contains('M'))
-            _buildLegend('Morning duty', const Color(0xFF50C878)),
-          if (dutyTypes.contains('E'))
-            _buildLegend('Evening duty', const Color(0xFF808000)),
-          if (dutyTypes.contains('D')) _buildLegend('Day duty', Colors.green),
-          if (dutyTypes.contains('N')) _buildLegend('Night duty', Colors.grey),
-          if (dutyTypes.contains('O')) _buildLegend('Off day', Colors.yellow),
+          for (final type in DutyType.values)
+            if (codes.contains(type.code))
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: type.color,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 6,
+                  children: [
+                    Icon(type.icon, size: 16, color: type.onColor),
+                    Flexible(
+                      child: Text(
+                        type.label,
+                        style: TextStyle(
+                            fontWeight: FontWeight.w600, color: type.onColor),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
         ],
       ),
     );

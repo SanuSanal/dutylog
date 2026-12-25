@@ -1,7 +1,11 @@
 import 'package:anjus_duties/screens/home_page.dart';
+import 'package:anjus_duties/util/theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   runApp(const MyApp());
 }
 
@@ -12,10 +16,8 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'DutyLog',
-      theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-          useMaterial3: true,
-          fontFamily: 'Acme'),
+      theme: dutyLogTheme(Brightness.light),
+      darkTheme: dutyLogTheme(Brightness.dark),
       home: const HomePage(),
     );
   }
