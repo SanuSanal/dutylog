@@ -23,18 +23,19 @@ if (flutterVersionName == null) {
     flutterVersionName = "1.0"
 }
 
+// The release workflow relies on these APK names.
+base {
+    archivesName = "anjus_duties-$flutterVersionName"
+}
+
 android {
     namespace = "com.itsumi.anjus_duties"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
-    }
-
-    kotlinOptions {
-        jvmTarget = '1.8'
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     defaultConfig {
@@ -46,7 +47,6 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutterVersionCode.toInteger()
         versionName = flutterVersionName
-        setProperty("archivesBaseName", "anjus_duties-$versionName")
     }
 
     signingConfigs {
@@ -64,6 +64,12 @@ android {
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.release
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 
