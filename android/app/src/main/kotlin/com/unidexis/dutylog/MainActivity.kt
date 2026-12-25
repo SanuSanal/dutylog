@@ -1,4 +1,4 @@
-package com.itsumi.anjus_duties
+package com.unidexis.dutylog
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -4,7 +4,7 @@ Guidance for Claude Code when working in this repository.
 
 ## What this is
 
-DutyLog (package `anjus_duties`, GitHub repo `SanuSanal/dutylog`) is a Flutter app that shows and edits a person's work-duty roster. Duties live in a Cloudflare D1 database behind the Worker in `worker/`; users sign in with Google to edit and share view-only links. Android is the only released target; the other platform folders are mostly Flutter scaffolding.
+DutyLog (Android ID `com.unidexis.dutylog`, Dart package `anjus_duties`, GitHub repo `SanuSanal/dutylog`) is a Flutter app that shows and edits a person's work-duty roster. Duties live in a Cloudflare D1 database behind the Worker in `worker/`; users sign in with Google to edit and share view-only links. Android is the only released target; the other platform folders are mostly Flutter scaffolding.
 
 ## Commands
 

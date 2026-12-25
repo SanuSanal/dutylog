@@ -11,7 +11,7 @@ Run these from `worker/`:
 3. `npx wrangler d1 create dutylog`, then put the printed `database_id` in `wrangler.jsonc`.
 4. In Google Cloud Console, set up the OAuth consent screen (External, In production, basic scopes only) and create three OAuth clients:
    - **Web**: its client ID goes in `GOOGLE_CLIENT_ID` in `wrangler.jsonc` and `googleServerClientId` in `../lib/config.dart`.
-   - **Android** with package `com.itsumi.anjus_duties` and the release keystore's SHA-1.
+   - **Android** with package `com.unidexis.dutylog` and the release keystore's SHA-1.
    - **Android** with the same package and the debug keystore's SHA-1.
 5. `npm run migrate`
 6. `npm run deploy`, then put the printed URL in `apiBaseUrl` in `../lib/config.dart`.
