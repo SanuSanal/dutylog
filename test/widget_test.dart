@@ -14,9 +14,25 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 const owned = Roster.owned(id: 'r1', name: 'Anju');
 const shared = Roster.shared(name: 'Bob', shareToken: 't');
+
+class FakeLauncher extends Fake
+    with MockPlatformInterfaceMixin
+    implements UrlLauncherPlatform {
+  String? opened;
+  PreferredLaunchMode? mode;
+  bool succeeds = true;
+
+  @override
+  Future<bool> launchUrl(String url, LaunchOptions options) async {
+    opened = url;
+    mode = options.mode;
+    return succeeds;
+  }
+}
 
 class FakeGoogle extends Fake
     with MockPlatformInterfaceMixin
@@ -175,6 +191,22 @@ void main() {
     });
   });
 
+  testWidgets('opens the privacy policy in the browser', (tester) async {
+    final launcher = UrlLauncherPlatform.instance = FakeLauncher();
+    await tester.pumpWidget(const MaterialApp(home: RostersPage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Privacy policy'));
+    await tester.pumpAndSettle();
+    expect(launcher.opened, 'https://dutylogshare.web.app/privacy.html');
+    expect(launcher.mode, PreferredLaunchMode.externalApplication);
+    expect(find.textContaining('Could not open'), findsNothing);
+
+    launcher.succeeds = false;
+    await tester.tap(find.text('Privacy policy'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Could not open'), findsOneWidget);
+  });
+
   testWidgets('signed-out users can view but are asked to sign in to create',
       (tester) async {
     SharedPreferences.setMockInitialValues({
@@ -185,5 +217,7 @@ void main() {
     expect(find.text('Sign in with Google'), findsOneWidget);
     expect(find.text('Shared with you'), findsOneWidget);
     expect(find.byIcon(Icons.share), findsNothing);
+    expect(find.text('Delete account'), findsNothing);
+    expect(find.text('Privacy policy'), findsOneWidget);
   });
 }

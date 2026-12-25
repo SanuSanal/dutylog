@@ -39,7 +39,8 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="dutylogshare.web.app" />
+                <!-- Only share links: the site's other pages belong in the browser. -->
+                <data android:scheme="https" android:host="dutylogshare.web.app" android:pathPrefix="/save" />
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

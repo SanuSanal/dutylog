@@ -13,3 +13,4 @@ const googleServerClientId = String.fromEnvironment(
 );
 
 const shareLinkBase = 'https://dutylogshare.web.app/save';
+const privacyPolicyUrl = 'https://dutylogshare.web.app/privacy.html';

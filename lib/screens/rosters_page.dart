@@ -1,9 +1,12 @@
+import 'package:anjus_duties/config.dart';
 import 'package:anjus_duties/models/roster.dart';
 import 'package:anjus_duties/service/auth_service.dart';
 import 'package:anjus_duties/service/duty_api.dart';
 import 'package:anjus_duties/service/local_storage_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class RostersPage extends StatefulWidget {
   const RostersPage({super.key});
@@ -126,6 +129,17 @@ class RostersPageState extends State<RostersPage> {
     });
   }
 
+  Future<void> _openPrivacyPolicy() async {
+    var opened = false;
+    try {
+      opened = await launchUrl(Uri.parse(privacyPolicyUrl),
+          mode: LaunchMode.externalApplication);
+    } on PlatformException {
+      // Reported below.
+    }
+    if (!opened) _showMessage('Could not open $privacyPolicyUrl');
+  }
+
   Future<bool> _confirm(String title, String message, String action) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -185,6 +199,12 @@ class RostersPageState extends State<RostersPage> {
               ),
             ),
           ],
+          Center(
+            child: TextButton(
+              onPressed: _openPrivacyPolicy,
+              child: const Text('Privacy policy'),
+            ),
+          ),
         ],
       ),
     );
