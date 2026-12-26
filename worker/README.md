@@ -22,19 +22,6 @@ The address is the custom domain in `routes` in `wrangler.jsonc`. To change it, 
 
 None of these values are secrets, so commit them.
 
-## Moving a Google Sheet to D1
-
-The sheet's owner first signs in to the new app and creates a roster. Then:
-
-```bash
-npm run import -- --list --remote
-npm run import -- --sheet <spreadsheetId> --roster <rosterId> --remote
-```
-
-This reads `ENCODED_JSON_KEY` from `../.env`. Add `--from 2026-12-01` to skip older days. Days already in the roster are kept, so it is safe to run again. Without `--remote` it uses the local database.
-
-When every sheet is moved and users have the new app, **delete the old service account key in Google Cloud Console** and remove the `ENCODED_JSON_KEY` GitHub secret. Older APKs contain that key, so it stays usable by anyone until it is deleted.
-
 ## Development
 
 ```bash

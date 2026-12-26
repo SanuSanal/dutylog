@@ -20,14 +20,12 @@ flutter test test/widget_test.dart --plain-name "App builds without throwing"   
 - After switching Flutter versions, delete `build/unit_test_assets` if tests fail to decode `ink_sparkle.frag`.
 - `flutter build apk --release` needs the env vars `HOME`, `KEY_ALIAS` and `KEYSTORE_PASSWORD`, and a keystore at `$HOME/.android/keystore.jks`.
 - `android.builtInKotlin=false` and `android.newDsl=false` are needed until every plugin supports Built-in Kotlin.
-- Worker commands (from `worker/`): `npm run dev`, `npm run typecheck`, `npm test`. Setup, deployment and the Google Sheets import are described in `worker/README.md`.
+- Worker commands (from `worker/`): `npm run dev`, `npm run typecheck`, `npm test`. Setup and deployment are described in `worker/README.md`.
 - App tests replace `DutyApi.instance` with one using an `http` `MockClient`, and use `SharedPreferences.setMockInitialValues`.
 
 ## Configuration
 
 `lib/config.dart` holds the Worker URL and the OAuth *web* client ID, both public. Everything in the app can be extracted from the APK, so **never ship a secret or a shared API key in it**. The web client ID must equal `GOOGLE_CLIENT_ID` in `worker/wrangler.jsonc`.
-
-The git-ignored `.env` is no longer used by the app. Only `worker/scripts/import-sheets.mjs` reads it (`ENCODED_JSON_KEY`, the old service account). Never print its contents.
 
 ## Architecture
 
@@ -45,7 +43,7 @@ State is plain `setState`, with no state-management library, DI or named routes.
 
 `store/` holds the Play Store icon, banner, screenshots (`make_screenshots.py` frames them) and listing text (`listing.md`). `store/make_icons.py` draws them, the launcher icon and the splash image from one definition; change the logo there, never in the generated files.
 
-`site/` is the website: plain HTML, CSS and JavaScript with no build step, served by the Worker next to the API (`/api/*`). Everything in that folder is public. `index.html` answers `/` and `/save`; `links.js` is tested in `worker/test/`. Keep `privacy.html` true whenever the app or Worker starts or stops storing or sending something; when the updater goes, so does its GitHub entry for the app, and the download links change to Google Play. `.well-known/assetlinks.json` lists the signing keys whose app may open share links. The site's address is in `lib/config.dart` (`siteUrl`), `AndroidManifest.xml`, `site/index.html` and `store/listing.md`. The old site, `dutylogshare.web.app` on Firebase, only serves links made by v0.2.2 and earlier.
+`site/` is the website: plain HTML, CSS and JavaScript with no build step, served by the Worker next to the API (`/api/*`). Everything in that folder is public. `index.html` answers `/` and `/save`; `links.js` is tested in `worker/test/`. Keep `privacy.html` true whenever the app or Worker starts or stops storing or sending something; when the updater goes, so does its GitHub entry for the app, and the download links change to Google Play. `.well-known/assetlinks.json` lists the signing keys whose app may open share links. The site's address is in `lib/config.dart` (`siteUrl`), `AndroidManifest.xml`, `site/index.html` and `store/listing.md`. The old site, `dutylogshare.web.app`, belongs to a deleted Firebase project; once it is offline, remove it from `privacy.html`.
 
 ### Data contracts
 
@@ -53,7 +51,7 @@ State is plain `setState`, with no state-management library, DI or named routes.
 
 **Roster** (`lib/models/roster.dart`): either owned (`id` set, editable) or shared (`shareToken` set, view-only). Owned ones are replaced from the server on sync; shared ones exist only on the device. The old SharedPreferences key `users` held Google Sheet IDs and is ignored.
 
-**Duty types**: `M` morning, `E` evening, `D` day, `N` night, `O` off. Labels, icons and colours are in the `DutyType` enum (`lib/models/duty_type.dart`), which every page uses. Adding or changing one means updating that enum, its picture in `assets/scenes/` (drawn by `store/make_scenes.py`, named after the enum value), the Worker's `DUTY_TYPES`, the import script and the D1 `CHECK` constraint. A day with no entry counts as off.
+**Duty types**: `M` morning, `E` evening, `D` day, `N` night, `O` off. Labels, icons and colours are in the `DutyType` enum (`lib/models/duty_type.dart`), which every page uses. Adding or changing one means updating that enum, its picture in `assets/scenes/` (drawn by `store/make_scenes.py`, named after the enum value), the Worker's `DUTY_TYPES` and the D1 `CHECK` constraint. A day with no entry counts as off.
 
 **Dates**: `yyyy-MM-dd` in the API and `Duty.date` as UTC midnight in Dart, so that it equals the UTC days `table_calendar` passes. A local `DateTime` will silently miss `dayMarkers[day]` lookups; use `dayOf()`. The API allows at most 100 days per request.
 
