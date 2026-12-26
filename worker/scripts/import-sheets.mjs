@@ -1,7 +1,7 @@
 // One-time copy of a user's old Google Sheet into D1.
 //
 //   npm run import -- --list [--remote]
-//   npm run import -- --sheet <spreadsheetId> --roster <rosterId> [--remote]
+//   npm run import -- --sheet <spreadsheetId> --roster <rosterId> [--from yyyy-MM-dd] [--remote]
 //
 // The owner must first sign in to the new app and create the roster; --list
 // shows its ID. Without --remote this uses the local development database.
@@ -20,9 +20,13 @@ const { values: args } = parseArgs({
     list: { type: "boolean" },
     sheet: { type: "string" },
     roster: { type: "string" },
+    from: { type: "string" },
     remote: { type: "boolean" },
   },
 });
+if (args.from && !/^\d{4}-\d{2}-\d{2}$/.test(args.from)) {
+  throw new Error("--from must be yyyy-MM-dd");
+}
 const target = args.remote ? "--remote" : "--local";
 
 function wrangler(...params) {
@@ -89,6 +93,9 @@ async function readSheet(spreadsheetId) {
       console.log(`Ignoring tab "${properties.title}"`);
       continue;
     }
+    // Google allows only 60 reads a minute.
+    const lastDay = new Date(Date.UTC(month.year, month.month, 0));
+    if (args.from && lastDay.toISOString().slice(0, 10) < args.from) continue;
     const { values = [] } = await get(`${base}/values/${properties.title}`);
     const parsed = parseRows(month, values);
     parsed.warnings.forEach((warning) => console.warn(`  ! ${warning}`));
@@ -103,7 +110,9 @@ if (args.list) {
 } else if (args.sheet && args.roster) {
   const roster = listRosters().find(({ id }) => id === args.roster);
   if (!roster) throw new Error("No roster with that ID. Try --list.");
-  const duties = await readSheet(args.sheet);
+  const duties = (await readSheet(args.sheet)).filter(
+    ({ date }) => !args.from || date >= args.from,
+  );
   if (duties.length === 0) throw new Error("No duties found in that sheet.");
   const dir = mkdtempSync(path.join(tmpdir(), "dutylog-"));
   try {
