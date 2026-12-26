@@ -81,7 +81,9 @@ void main() {
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
     expect(find.text("Bob's duties"), findsOneWidget);
-    expect(find.text('Not added'), findsOneWidget);
+    // Nothing has been added to it, so every day is off.
+    expect(find.text('Off day'), findsOneWidget);
+    expect(find.text('No upcoming duty.'), findsOneWidget);
   });
 
   testWidgets('swiping works on an error page', (tester) async {
@@ -193,6 +195,45 @@ void main() {
     expect(put.url.path, endsWith('-15'));
     expect(jsonDecode(put.body), {'type': 'N', 'comment': 'Swap'});
     expect(find.byType(EditDutyPage), findsNothing);
+  });
+
+  testWidgets('home shows a duty just added in the calendar', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'session': 's',
+      'rosters': jsonEncode([owned])
+    });
+    final now = DateTime.now();
+    final today = toIsoDate(dayOf(now));
+    var duties = <Map<String, String>>[];
+    respond = (request) {
+      if (request.method == 'PUT') {
+        duties = [
+          {'date': today, 'type': 'N', 'comment': ''}
+        ];
+      }
+      return http.Response(
+          jsonEncode({
+            'duties': duties,
+            'rosters': [
+              {'id': owned.id, 'name': owned.name}
+            ]
+          }),
+          200);
+    };
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    expect(find.text('Off day'), findsOneWidget);
+
+    await tester.tap(find.text('Open calendar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('${now.day}'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Night'));
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Night duty'), findsOneWidget);
   });
 
   testWidgets('a failed save keeps the edit page open', (tester) async {

@@ -283,7 +283,9 @@ class HomePageState extends State<HomePage> {
         }
         if (snapshot.hasData) {
           return DutyPage(
-              dutyData: snapshot.data!, roster: _rosters[_selected]);
+              dutyData: snapshot.data!,
+              roster: _rosters[_selected],
+              onEdited: _reloadData);
         }
         return ErrorLoadingDataPage(
           errorMessage: snapshot.error is ApiException

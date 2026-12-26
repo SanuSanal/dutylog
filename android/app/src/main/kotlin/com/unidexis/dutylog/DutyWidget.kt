@@ -162,17 +162,15 @@ class DutyWidget : HomeWidgetProvider() {
             }
 
             val days = duties.getJSONObject("days")
-            // A day without an entry counts as off, unless there are none at all.
+            // A day without an entry counts as off.
             val type = types.getJSONObject(days.optString(today, "O"))
-            val isEmpty = days.length() == 0
             val next = days.keys().asSequence()
                 .filter { it > today && days.getString(it) != "O" }.minOrNull()
             Card(
                 name = if (small) name else "$name · ${format("EEEE d MMMM", now)}",
-                title = if (isEmpty) "Not added" else type.getString("label"),
-                next = when {
-                    isEmpty -> "No duties added yet"
-                    next == null -> "No upcoming duty"
+                title = type.getString("label"),
+                next = when (next) {
+                    null -> "No upcoming duty"
                     else -> {
                         val label = types.getJSONObject(days.getString(next)).getString("label")
                         val pattern = if (small) "EEE d MMM" else "EEEE d MMMM"

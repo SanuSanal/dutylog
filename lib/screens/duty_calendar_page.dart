@@ -16,7 +16,11 @@ import 'package:share_plus/share_plus.dart';
 
 class DutyCalendarPage extends StatefulWidget {
   final Roster roster;
-  const DutyCalendarPage({super.key, required this.roster});
+
+  /// Called after a duty is saved, so that the page below can reload.
+  final VoidCallback? onEdited;
+
+  const DutyCalendarPage({super.key, required this.roster, this.onEdited});
 
   @override
   DutyCalendarPageState createState() => DutyCalendarPageState();
@@ -138,6 +142,7 @@ class DutyCalendarPageState extends State<DutyCalendarPage> {
                             commentList: _commentList,
                             roster: widget.roster,
                             legend: _buildLegend(),
+                            onEdited: widget.onEdited,
                           ),
                         ],
                       ),
@@ -153,10 +158,10 @@ class DutyCalendarPageState extends State<DutyCalendarPage> {
     return Text(
       widget.roster.isOwned
           ? isEmpty
-              ? 'No duties this month yet. Tap a day to add one.'
+              ? 'Every day is off until you change it. Tap a day to add a duty.'
               : 'Tap a day to edit it'
           : isEmpty
-              ? 'No duties this month yet'
+              ? 'No duties this month'
               : 'View only',
       textAlign: TextAlign.center,
       style: theme.textTheme.bodyMedium

@@ -35,7 +35,9 @@ void main() {
     test('tells an off day from an empty roster', () {
       final later = duty(DateTime.utc(2027, 1, 2), 'M');
       expect(DutyData.fromDuties([later], today).todaysDutyType, 'O');
-      expect(DutyData.fromDuties([], today).todaysDutyType, '');
+      final empty = DutyData.fromDuties([], today);
+      expect(empty.todaysDutyType, 'O');
+      expect(empty.week, List.filled(7, 'O'));
     });
   });
 

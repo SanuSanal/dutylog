@@ -13,6 +13,7 @@ class CalendarWidget extends StatelessWidget {
   final DateTime focusDate;
   final Future<void> Function({DateTime? focusDay}) fetchData;
   final Roster roster;
+  final VoidCallback? onEdited;
 
   /// Shown between the month and its comments.
   final Widget legend;
@@ -26,7 +27,8 @@ class CalendarWidget extends StatelessWidget {
       required this.fetchData,
       required this.commentList,
       required this.roster,
-      required this.legend});
+      required this.legend,
+      this.onEdited});
 
   @override
   Widget build(BuildContext context) {
@@ -76,6 +78,7 @@ class CalendarWidget extends StatelessWidget {
             );
             if (result != null && result as bool && context.mounted) {
               fetchData(focusDay: focusDay);
+              onEdited?.call();
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Duty saved')),
               );

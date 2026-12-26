@@ -9,13 +9,17 @@ import 'package:intl/intl.dart';
 class DutyPage extends StatelessWidget {
   final DutyData dutyData;
   final Roster roster;
+  final VoidCallback onEdited;
 
-  const DutyPage({super.key, required this.dutyData, required this.roster});
+  const DutyPage(
+      {super.key,
+      required this.dutyData,
+      required this.roster,
+      required this.onEdited});
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final hasDuties = dutyData.todaysDutyType.isNotEmpty;
     final today = DutyType.fromCode(dutyData.todaysDutyType);
 
     return IllustratedPage(
@@ -34,12 +38,12 @@ class DutyPage extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  hasDuties ? today.label : 'Not added',
+                  today.label,
                   style: text.displaySmall
                       ?.copyWith(color: today.onColor, fontSize: 40),
                 ),
               ),
-              if (hasDuties) Icon(today.icon, size: 44, color: today.onColor),
+              Icon(today.icon, size: 44, color: today.onColor),
             ],
           ),
           const SizedBox(height: 16),
@@ -51,10 +55,8 @@ class DutyPage extends StatelessWidget {
             ),
           Text(dutyData.nextDuty,
               style: text.bodyLarge?.copyWith(color: today.onColor)),
-          if (dutyData.week.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            _WeekStrip(week: dutyData.week, outline: today.onColor),
-          ],
+          const SizedBox(height: 20),
+          _WeekStrip(week: dutyData.week, outline: today.onColor),
           const SizedBox(height: 20),
           FilledButton.icon(
             style: FilledButton.styleFrom(
@@ -64,7 +66,8 @@ class DutyPage extends StatelessWidget {
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
-                  builder: (context) => DutyCalendarPage(roster: roster)),
+                  builder: (context) =>
+                      DutyCalendarPage(roster: roster, onEdited: onEdited)),
             ),
             icon: const Icon(Icons.calendar_month_rounded),
             label: const Text('Open calendar'),
