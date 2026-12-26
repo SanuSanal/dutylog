@@ -78,5 +78,5 @@ Welcome to DutyLog!
 | Field | Value |
 | --- | --- |
 | Category | Productivity |
-| Privacy policy | https://dutylog.sanalmachingal37.workers.dev/privacy |
-| Account deletion link | https://dutylog.sanalmachingal37.workers.dev/delete-account |
+| Privacy policy | https://dutylog.unidexis.com/privacy |
+| Account deletion link | https://dutylog.unidexis.com/delete-account |

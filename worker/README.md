@@ -10,7 +10,7 @@ Run these from `worker/`:
 2. `npx wrangler login`
 3. `npx wrangler d1 create dutylog`, then put the printed `database_id` in `wrangler.jsonc`.
 4. In Google Cloud Console, set up the OAuth consent screen (External, In production, basic scopes only) and create three OAuth clients:
-   - **Web**, with `https://dutylog.sanalmachingal37.workers.dev` as an authorized JavaScript origin: its client ID goes in `GOOGLE_CLIENT_ID` in `wrangler.jsonc`, `googleServerClientId` in `../lib/config.dart` and `GOOGLE_CLIENT_ID` in `../site/delete-account.html`.
+   - **Web**, with `https://dutylog.unidexis.com` as an authorized JavaScript origin: its client ID goes in `GOOGLE_CLIENT_ID` in `wrangler.jsonc`, `googleServerClientId` in `../lib/config.dart` and `GOOGLE_CLIENT_ID` in `../site/delete-account.html`.
    - **Android** with package `com.unidexis.dutylog` and the release keystore's SHA-1.
    - **Android** with the same package and the debug keystore's SHA-1.
 5. `npm run migrate`
@@ -18,7 +18,7 @@ Run these from `worker/`:
 
 ## Changing the address
 
-For a custom domain, add it to the Worker as a route with `custom_domain`. Then change `siteUrl` in `../lib/config.dart`, the host in `AndroidManifest.xml`, `og:image` in `../site/index.html`, the addresses in `../store/listing.md` and the origin of the Web OAuth client. Keep the old address working and in the manifest: shared links contain it.
+The address is the custom domain in `routes` in `wrangler.jsonc`. To change it, add the new one there, then change `siteUrl` in `../lib/config.dart`, the host in `AndroidManifest.xml`, `og:image` in `../site/index.html`, the addresses in `../store/listing.md` and the origin of the Web OAuth client. Keep the old address working and in the manifest: shared links contain it.
 
 None of these values are secrets, so commit them.
 

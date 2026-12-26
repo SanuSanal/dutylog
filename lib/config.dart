@@ -2,7 +2,7 @@
 
 /// The Worker that serves both the website and the API. Its host must also be in
 /// AndroidManifest.xml, or share links won't open the app.
-const siteUrl = 'https://dutylog.sanalmachingal37.workers.dev';
+const siteUrl = 'https://dutylog.unidexis.com';
 
 /// Override for local testing with `--dart-define=API_BASE_URL=...`.
 const apiBaseUrl = String.fromEnvironment(

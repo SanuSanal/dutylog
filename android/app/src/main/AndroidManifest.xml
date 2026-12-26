@@ -40,7 +40,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <!-- Only share links: the site's other pages belong in the browser. -->
-                <data android:scheme="https" android:host="dutylog.sanalmachingal37.workers.dev" android:pathPrefix="/save" />
+                <data android:scheme="https" android:host="dutylog.unidexis.com" android:pathPrefix="/save" />
             </intent-filter>
         </activity>
         <receiver
