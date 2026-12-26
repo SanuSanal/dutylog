@@ -80,10 +80,12 @@ void main() {
           rosters.map((r) => r.shareToken);
 
       test('replaces an older link to the same roster', () async {
-        final result = await open([owned, shared.withHome(true)], 'new');
+        final result = await open(
+            [owned, shared.withNickname('Ward 3').withHome(true)], 'new');
         expect(tokens(result), [null, 'new']);
         expect(result[1].rosterId, 'a');
         expect(result[1].isHome, isTrue);
+        expect(result[1].displayName, 'Ward 3');
       });
 
       test('keeps another roster of the same name', () async {

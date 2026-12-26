@@ -66,6 +66,12 @@ void main() {
     expect(jsonDecode(saved!)['types']['N']['label'], 'Night duty');
   });
 
+  test('shows nicknames', () async {
+    await saveRosters([shared.withNickname('Brother')]);
+    await refreshWidget();
+    expect(cards().single['name'], 'Brother');
+  });
+
   test('fetches nothing without a widget', () async {
     hasWidget = false;
     await refreshWidget();

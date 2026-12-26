@@ -107,7 +107,7 @@ class DutyCalendarPageState extends State<DutyCalendarPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: TopBar(
-        title: "${widget.roster.name}'s calendar",
+        title: "${widget.roster.displayName}'s calendar",
         actions: [
           BarButton(
             tooltip: 'Share duty calendar',

@@ -8,38 +8,54 @@ class Roster {
   /// The server's id of a shared roster, or null if not known yet. It tells
   /// apart rosters of the same name, but gives no access.
   final String? rosterId;
+
+  /// Chosen on this device for a shared roster. The owner never sees it.
+  final String? nickname;
   final bool isHome;
 
   const Roster.owned(
       {required this.name, required String this.id, this.isHome = false})
       : shareToken = null,
-        rosterId = null;
+        rosterId = null,
+        nickname = null;
 
   const Roster.shared(
       {required this.name,
       required String this.shareToken,
       this.rosterId,
+      this.nickname,
       this.isHome = false})
       : id = null;
 
-  const Roster._(
-      this.name, this.id, this.shareToken, this.rosterId, this.isHome);
+  const Roster._(this.name, this.id, this.shareToken, this.rosterId,
+      this.nickname, this.isHome);
 
   factory Roster.fromJson(Map<String, dynamic> json) => Roster._(
         json['name'] as String,
         json['id'] as String?,
         json['shareToken'] as String?,
         json['rosterId'] as String?,
+        json['nickname'] as String?,
         json['isHome'] as bool? ?? false,
       );
 
   bool get isOwned => id != null;
 
+  /// What to call the roster on screen. [name] is what its owner calls it.
+  String get displayName => nickname ?? name;
+
   Roster withHome(bool isHome) =>
-      Roster._(name, id, shareToken, rosterId, isHome);
+      Roster._(name, id, shareToken, rosterId, nickname, isHome);
 
   Roster withRosterId(String? rosterId) =>
-      Roster._(name, id, shareToken, rosterId, isHome);
+      Roster._(name, id, shareToken, rosterId, nickname, isHome);
+
+  /// An empty [nickname] brings back the original name.
+  Roster withNickname(String? nickname) {
+    final trimmed = nickname?.trim() ?? '';
+    return Roster._(name, id, shareToken, rosterId,
+        trimmed.isEmpty || trimmed == name ? null : trimmed, isHome);
+  }
 
   bool isSameAs(Roster other) =>
       id == other.id && shareToken == other.shareToken;
@@ -49,6 +65,7 @@ class Roster {
         'id': id,
         'shareToken': shareToken,
         'rosterId': rosterId,
+        'nickname': nickname,
         'isHome': isHome,
       };
 }
@@ -97,6 +114,8 @@ List<Roster> addSharedRoster(List<Roster> saved, Roster opened,
 
   final updated = opened
       .withRosterId(openedId ?? replaced.first.rosterId)
+      .withNickname(
+          replaced.map((roster) => roster.nickname).nonNulls.firstOrNull)
       .withHome(replaced.any((roster) => roster.isHome));
   return [
     for (final roster in rosters)

@@ -3,6 +3,8 @@ import 'package:anjus_duties/models/roster.dart';
 import 'package:anjus_duties/service/auth_service.dart';
 import 'package:anjus_duties/service/duty_api.dart';
 import 'package:anjus_duties/service/local_storage_service.dart';
+import 'package:anjus_duties/service/share_service.dart';
+import 'package:anjus_duties/widget/nickname_dialog.dart';
 import 'package:anjus_duties/widget/top_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -102,6 +104,11 @@ class RostersPageState extends State<RostersPage> {
       await DutyApi.instance.revokeShareLinks(roster);
       _showMessage('Sharing stopped.');
     });
+  }
+
+  Future<void> _rename(Roster roster) async {
+    final nickname = await askNickname(context, roster);
+    if (nickname != null) await _run(() => saveNickname(roster, nickname));
   }
 
   Future<void> _delete(Roster roster) async {
@@ -300,10 +307,12 @@ class RostersPageState extends State<RostersPage> {
       leading: CircleAvatar(
         backgroundColor: colors.primaryContainer,
         foregroundColor: colors.onPrimaryContainer,
-        child: Text(roster.name.characters.first.toUpperCase()),
+        child: Text(roster.displayName.characters.first.toUpperCase()),
       ),
-      title: Text(roster.name,
+      title: Text(roster.displayName,
           style: const TextStyle(fontWeight: FontWeight.w600)),
+      subtitle:
+          roster.nickname == null ? null : Text('Shared as ${roster.name}'),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -336,12 +345,18 @@ class RostersPageState extends State<RostersPage> {
                 ),
               ],
             ),
-          ] else
+          ] else ...[
+            IconButton(
+              tooltip: 'Rename',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: _isBusy ? null : () => _rename(roster),
+            ),
             IconButton(
               tooltip: 'Remove',
               icon: const Icon(Icons.close_rounded),
               onPressed: _isBusy ? null : () => _delete(roster),
             ),
+          ],
         ],
       ),
     );

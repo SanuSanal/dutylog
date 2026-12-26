@@ -12,6 +12,7 @@ import 'package:anjus_duties/service/duty_api.dart';
 import 'package:anjus_duties/service/local_storage_service.dart';
 import 'package:anjus_duties/util/utils.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 import 'package:http/http.dart' as http;
@@ -84,6 +85,22 @@ void main() {
     // Nothing has been added to it, so every day is off.
     expect(find.text('Off day'), findsOneWidget);
     expect(find.text('No upcoming duty.'), findsOneWidget);
+  });
+
+  testWidgets('home shows the longest nickname in full', (tester) async {
+    tester.view.physicalSize = const Size(360, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({
+      'rosters': jsonEncode([shared.withNickname('Mmmmmmmmmmmm')])
+    });
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    final title = find.text("Mmmmmmmmmmmm's duties");
+    expect(
+        tester.renderObject<RenderParagraph>(title).didExceedMaxLines, isFalse);
+    expect(tester.getRect(title).right,
+        lessThanOrEqualTo(tester.getRect(find.byTooltip('Share duty')).left));
   });
 
   testWidgets('swiping works on an error page', (tester) async {
@@ -338,5 +355,34 @@ void main() {
     expect(find.byIcon(Icons.share_rounded), findsNothing);
     expect(find.text('Delete account'), findsNothing);
     expect(find.text('Privacy policy'), findsOneWidget);
+  });
+
+  testWidgets('a shared roster can be renamed and named back', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'rosters': jsonEncode([owned, shared])
+    });
+    await tester.pumpWidget(const MaterialApp(home: RostersPage()));
+    await tester.pumpAndSettle();
+    // Only rosters shared by others.
+    Future<void> rename(String nickname) async {
+      await tester.tap(find.byTooltip('Rename'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.descendant(
+              of: find.byType(AlertDialog), matching: find.byType(TextField)),
+          nickname);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+    }
+
+    await rename('Brother');
+    expect(find.text('Brother'), findsOneWidget);
+    expect(find.text('Shared as Bob'), findsOneWidget);
+    expect((await loadRosters()).last.name, 'Bob');
+
+    await rename('  ');
+    expect(find.text('Bob'), findsOneWidget);
+    expect(find.text('Shared as Bob'), findsNothing);
+    expect((await loadRosters()).last.nickname, isNull);
   });
 }

@@ -102,7 +102,7 @@ Future<void> _save(
       {
         'key': _keyOf(roster),
         'index': index,
-        'name': roster.name,
+        'name': roster.displayName,
         'duties': duties[_keyOf(roster)],
       }
   ];

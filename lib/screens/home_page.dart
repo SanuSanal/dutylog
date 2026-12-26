@@ -16,6 +16,7 @@ import 'package:anjus_duties/service/share_service.dart';
 import 'package:anjus_duties/service/widget_service.dart';
 import 'package:anjus_duties/util/theme.dart';
 import 'package:anjus_duties/util/utils.dart';
+import 'package:anjus_duties/widget/nickname_dialog.dart';
 import 'package:anjus_duties/widget/top_bar.dart';
 import 'package:app_autoupdate/app_autoupdate.dart';
 import 'package:app_links/app_links.dart';
@@ -82,8 +83,13 @@ class HomePageState extends State<HomePage> {
       }
       final shared = rosterFromShareLink(uri);
       if (shared == null) return;
-      await saveSharedRoster(shared);
+      final isDuplicate = await saveSharedRoster(shared);
       await _reloadRosters(select: shared);
+      if (!isDuplicate || !mounted) return;
+      final nickname = await askNickname(context, shared, isDuplicate: true);
+      if (nickname == null) return;
+      await saveNickname(shared, nickname);
+      await _reloadRosters();
     });
   }
 
@@ -196,9 +202,15 @@ class HomePageState extends State<HomePage> {
         shape: today == null ? null : const Border(),
         systemOverlayStyle: barOverlay(onBar, Theme.of(context).brightness),
         titleSpacing: 20,
-        title: Text(
-          hasRosters ? "${_rosters[_selected].name}'s duties" : 'DutyLog',
-          style: TextStyle(color: onBar),
+        // Long nicknames shrink instead of being cut off.
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            hasRosters
+                ? "${_rosters[_selected].displayName}'s duties"
+                : 'DutyLog',
+            style: TextStyle(color: onBar),
+          ),
         ),
         actions: [
           if (hasRosters) ...[
@@ -368,7 +380,7 @@ class _RosterSwitcherState extends State<_RosterSwitcher> {
       // Your own roster and one shared with you can have one name.
       avatar:
           roster.isOwned ? null : Icon(Icons.link_rounded, color: foreground),
-      label: Text(roster.name),
+      label: Text(roster.displayName),
       labelStyle: TextStyle(color: foreground, fontWeight: FontWeight.w600),
       selected: isSelected,
       onSelected: (_) => widget.onSelected(index),

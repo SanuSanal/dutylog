@@ -50,6 +50,7 @@ dependencies:
   home_widget: ^0.11.0
 
 dev_dependencies:
+  app_links_platform_interface: ^2.0.2
   flutter_test:
     sdk: flutter
   flutter_native_splash: ^2.0.0
