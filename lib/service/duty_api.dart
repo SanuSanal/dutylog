@@ -16,8 +16,13 @@ class ApiException implements Exception {
   /// The server did not answer.
   final bool isOffline;
 
+  /// The share link was turned off, or its roster deleted.
+  final bool isRevokedLink;
+
   const ApiException(this.message,
-      {this.isSignedOut = false, this.isOffline = false});
+      {this.isSignedOut = false,
+      this.isOffline = false,
+      this.isRevokedLink = false});
 
   @override
   String toString() => message;
@@ -68,6 +73,14 @@ class DutyApi {
       for (final json in body['duties'] as List)
         Duty.fromJson(json as Map<String, dynamic>)
     ];
+  }
+
+  /// The id of the roster that a share link belongs to.
+  Future<String?> fetchSharedRosterId(String shareToken) async {
+    final today = toIsoDate(DateTime.now());
+    final body = await _send('GET', '/shared/duties?from=$today&to=$today',
+        token: shareToken);
+    return body['rosterId'] as String?;
   }
 
   Future<void> saveDuty(
@@ -126,7 +139,8 @@ class DutyApi {
       throw const ApiException('Please sign in again.', isSignedOut: true);
     }
     throw ApiException(
-        json['error'] as String? ?? 'Something went wrong. Try again later.');
+        json['error'] as String? ?? 'Something went wrong. Try again later.',
+        isRevokedLink: response.statusCode == 403 && !usesSession);
   }
 
   static Map<String, dynamic> _decode(http.Response response) {

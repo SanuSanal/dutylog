@@ -6,6 +6,7 @@ import 'package:anjus_duties/models/duty_data.dart';
 import 'package:anjus_duties/models/roster.dart';
 import 'package:anjus_duties/service/duty_api.dart';
 import 'package:anjus_duties/service/local_storage_service.dart';
+import 'package:anjus_duties/service/share_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -51,13 +52,74 @@ void main() {
       expect(merged.map((r) => r.isHome), [false, true, false]);
     });
 
-    test('a new link replaces only the old link of that name', () {
-      const newer = Roster.shared(name: 'Anju', shareToken: 'new');
-      final result = addSharedRoster([owned, shared.withHome(true)], newer);
-      expect(result, hasLength(2));
-      expect(result[0].id, 'r1');
-      expect(result[1].shareToken, 'new');
-      expect(result[1].isHome, isTrue);
+    group('opening a link', () {
+      // The roster each token belongs to; any other token is revoked.
+      late Map<String, String> links;
+      late bool isOffline;
+
+      setUp(() {
+        links = {'old': 'a', 'new': 'a', 'other': 'b'};
+        isOffline = false;
+        DutyApi.instance = DutyApi(MockClient((request) async {
+          if (isOffline) throw http.ClientException('offline');
+          final token = request.headers['Authorization']!.split(' ').last;
+          final id = links[token];
+          return id == null
+              ? http.Response('{"error": "This link is no longer shared"}', 403)
+              : http.Response(jsonEncode({'rosterId': id, 'duties': []}), 200);
+        }));
+      });
+
+      Future<List<Roster>> open(List<Roster> saved, String token) async {
+        SharedPreferences.setMockInitialValues({'rosters': jsonEncode(saved)});
+        await saveSharedRoster(Roster.shared(name: 'Anju', shareToken: token));
+        return loadRosters();
+      }
+
+      Iterable<String?> tokens(List<Roster> rosters) =>
+          rosters.map((r) => r.shareToken);
+
+      test('replaces an older link to the same roster', () async {
+        final result = await open([owned, shared.withHome(true)], 'new');
+        expect(tokens(result), [null, 'new']);
+        expect(result[1].rosterId, 'a');
+        expect(result[1].isHome, isTrue);
+      });
+
+      test('keeps another roster of the same name', () async {
+        final result = await open([shared.withHome(true)], 'other');
+        expect(tokens(result), ['old', 'other']);
+        expect(result.map((r) => r.rosterId), ['a', 'b']);
+        expect(result.map((r) => r.isHome), [true, false]);
+      });
+
+      test('replaces a revoked link only if it can be the same', () async {
+        links.remove('old');
+        expect(tokens(await open([shared], 'new')), ['new']);
+        final known = shared.withRosterId('a');
+        expect(tokens(await open([known], 'new')), ['new']);
+        expect(tokens(await open([known], 'other')), ['old', 'other']);
+      });
+
+      test('a revoked link replaces nothing', () async {
+        links.remove('new');
+        expect(tokens(await open([shared], 'new')), ['old', 'new']);
+      });
+
+      test('opening the same link again changes nothing', () async {
+        final known = shared.withRosterId('a').withHome(true);
+        for (isOffline in [false, true]) {
+          expect(jsonEncode(await open([known], 'old')), jsonEncode([known]));
+        }
+      });
+
+      test('keeps both while offline, and joins them later', () async {
+        isOffline = true;
+        final both = await open([shared], 'new');
+        expect(tokens(both), ['old', 'new']);
+        isOffline = false;
+        expect(tokens(await open(both, 'new')), ['new']);
+      });
     });
   });
 

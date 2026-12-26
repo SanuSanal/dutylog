@@ -12,6 +12,7 @@ import 'package:anjus_duties/models/roster.dart';
 import 'package:anjus_duties/service/auth_service.dart';
 import 'package:anjus_duties/service/duty_api.dart';
 import 'package:anjus_duties/service/local_storage_service.dart';
+import 'package:anjus_duties/service/share_service.dart';
 import 'package:anjus_duties/service/widget_service.dart';
 import 'package:anjus_duties/util/theme.dart';
 import 'package:anjus_duties/util/utils.dart';
@@ -81,7 +82,7 @@ class HomePageState extends State<HomePage> {
       }
       final shared = rosterFromShareLink(uri);
       if (shared == null) return;
-      await saveRosters(addSharedRoster(await loadRosters(), shared));
+      await saveSharedRoster(shared);
       await _reloadRosters(select: shared);
     });
   }

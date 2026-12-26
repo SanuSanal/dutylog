@@ -170,6 +170,7 @@ describe("duties", () => {
 
     const result = await call("GET", `${path}?${december}`, { token });
     expect(result.body).toEqual({
+      rosterId: id,
       name: "Anju",
       duties: [{ date: "2026-12-25", type: "N", comment: "it's; swapped" }],
     });
@@ -238,7 +239,10 @@ describe("access control", () => {
     const view = () =>
       call("GET", `/shared/duties?${december}`, { token: share.token });
 
-    expect((await view()).body.duties).toHaveLength(1);
+    const viewed = (await view()).body;
+    expect(viewed.duties).toHaveLength(1);
+    // Lets the app tell rosters of the same name apart.
+    expect(viewed.rosterId).toBe(id);
     const edit = await call("PUT", `/rosters/${id}/duties/2026-12-05`, {
       token: share.token,
       body: { type: "O" },

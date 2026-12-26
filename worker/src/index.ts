@@ -227,7 +227,7 @@ async function dutiesResponse(
   )
     .bind(roster.id, from, to)
     .all();
-  return json({ name: roster.name, duties: results });
+  return json({ rosterId: roster.id, name: roster.name, duties: results });
 }
 
 async function saveDuty(

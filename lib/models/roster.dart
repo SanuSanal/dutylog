@@ -4,36 +4,53 @@ class Roster {
   final String name;
   final String? id;
   final String? shareToken;
+
+  /// The server's id of a shared roster, or null if not known yet. It tells
+  /// apart rosters of the same name, but gives no access.
+  final String? rosterId;
   final bool isHome;
 
   const Roster.owned(
       {required this.name, required String this.id, this.isHome = false})
-      : shareToken = null;
+      : shareToken = null,
+        rosterId = null;
 
   const Roster.shared(
       {required this.name,
       required String this.shareToken,
+      this.rosterId,
       this.isHome = false})
       : id = null;
 
-  const Roster._(this.name, this.id, this.shareToken, this.isHome);
+  const Roster._(
+      this.name, this.id, this.shareToken, this.rosterId, this.isHome);
 
   factory Roster.fromJson(Map<String, dynamic> json) => Roster._(
         json['name'] as String,
         json['id'] as String?,
         json['shareToken'] as String?,
+        json['rosterId'] as String?,
         json['isHome'] as bool? ?? false,
       );
 
   bool get isOwned => id != null;
 
-  Roster withHome(bool isHome) => Roster._(name, id, shareToken, isHome);
+  Roster withHome(bool isHome) =>
+      Roster._(name, id, shareToken, rosterId, isHome);
+
+  Roster withRosterId(String? rosterId) =>
+      Roster._(name, id, shareToken, rosterId, isHome);
 
   bool isSameAs(Roster other) =>
       id == other.id && shareToken == other.shareToken;
 
-  Map<String, dynamic> toJson() =>
-      {'name': name, 'id': id, 'shareToken': shareToken, 'isHome': isHome};
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'id': id,
+        'shareToken': shareToken,
+        'rosterId': rosterId,
+        'isHome': isHome,
+      };
 }
 
 /// Replaces the owned rosters in [saved] with the server's list, keeping
@@ -47,10 +64,45 @@ List<Roster> mergeOwnedRosters(List<Roster> saved, List<Roster> fromServer) {
   ];
 }
 
-/// Adds a roster opened from a link. A newer link for the same name replaces
-/// the old one, which may have been revoked. Owned rosters are never replaced.
-List<Roster> addSharedRoster(List<Roster> saved, Roster shared) {
-  final index = saved.indexWhere((r) => !r.isOwned && r.name == shared.name);
-  if (index == -1) return [...saved, shared];
-  return [...saved]..[index] = shared.withHome(saved[index].isHome);
+/// Adds a roster opened from a link, replacing any older link to the same one.
+/// Owned rosters are never replaced.
+///
+/// [ids] are the roster ids of share tokens, and [revoked] the tokens that no
+/// longer work. If it is unclear whether two links of the same name belong to
+/// the same roster, both are kept.
+List<Roster> addSharedRoster(List<Roster> saved, Roster opened,
+    {Map<String, String> ids = const {}, Set<String> revoked = const {}}) {
+  final openedId = ids[opened.shareToken];
+
+  bool isReplaced(Roster old) {
+    if (old.isOwned) return false;
+    if (old.isSameAs(opened)) return true;
+    if (openedId == null) return false;
+    // A link that stopped working before its roster was known has most likely
+    // been renewed.
+    return old.rosterId == openedId ||
+        old.rosterId == null &&
+            old.name == opened.name &&
+            revoked.contains(old.shareToken);
+  }
+
+  final rosters = [
+    for (final roster in saved)
+      roster.isOwned
+          ? roster
+          : roster.withRosterId(roster.rosterId ?? ids[roster.shareToken])
+  ];
+  final replaced = rosters.where(isReplaced).toList();
+  if (replaced.isEmpty) return [...rosters, opened.withRosterId(openedId)];
+
+  final updated = opened
+      .withRosterId(openedId ?? replaced.first.rosterId)
+      .withHome(replaced.any((roster) => roster.isHome));
+  return [
+    for (final roster in rosters)
+      if (roster == replaced.first)
+        updated
+      else if (!replaced.contains(roster))
+        roster
+  ];
 }

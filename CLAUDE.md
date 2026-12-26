@@ -49,7 +49,7 @@ State is plain `setState`, with no state-management library, DI or named routes.
 
 **Access**: a Google ID token is exchanged for a 180-day session token. Every `/rosters/:id` request must go through `ownedRoster()`, which returns 404 for other people's rosters. Share tokens only work on `GET /shared/duties`. The database stores only hashes of both tokens.
 
-**Roster** (`lib/models/roster.dart`): either owned (`id` set, editable) or shared (`shareToken` set, view-only). Owned ones are replaced from the server on sync; shared ones exist only on the device. The old SharedPreferences key `users` held Google Sheet IDs and is ignored.
+**Roster** (`lib/models/roster.dart`): either owned (`id` set, editable) or shared (`shareToken` set, view-only). Owned ones are replaced from the server on sync; shared ones exist only on the device. A shared roster's `rosterId` (from `GET /shared/duties`) decides whether a new link replaces a saved one; never match by name, as different people's rosters can share one. It is null for rosters saved by 1.0.0 or offline, and `saveSharedRoster()` fills it in later. The old SharedPreferences key `users` held Google Sheet IDs and is ignored.
 
 **Duty types**: `M` morning, `E` evening, `D` day, `N` night, `O` off. Labels, icons and colours are in the `DutyType` enum (`lib/models/duty_type.dart`), which every page uses. Adding or changing one means updating that enum, its picture in `assets/scenes/` (drawn by `store/make_scenes.py`, named after the enum value), the Worker's `DUTY_TYPES` and the D1 `CHECK` constraint. A day with no entry counts as off.
 
