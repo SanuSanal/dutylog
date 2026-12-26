@@ -176,6 +176,51 @@ describe("duties", () => {
     });
   });
 
+  it("stores an off day only if it has a comment", async () => {
+    const token = await signIn("resting");
+    const path = `/rosters/${await rosterFor(token)}/duties`;
+    const put = (date: string, body: unknown) =>
+      call("PUT", `${path}/${date}`, { token, body });
+    for (const date of ["2026-12-01", "2026-12-02", "2026-12-03"]) {
+      await put(date, { type: "D", comment: "Ward 3" });
+    }
+    expect(await put("2026-12-01", { type: "O", comment: " \n" })).toEqual({
+      status: 200,
+      body: { date: "2026-12-01", type: "O", comment: "" },
+    });
+    await put("2026-12-02", { type: "O", comment: "Leave" });
+
+    const result = await call("GET", `${path}?${december}`, { token });
+    expect(result.body.duties).toEqual([
+      { date: "2026-12-02", type: "O", comment: "Leave" },
+      { date: "2026-12-03", type: "D", comment: "Ward 3" },
+    ]);
+  });
+
+  it("clears plain off days saved by older versions", async () => {
+    const token = await signIn("migrated");
+    const id = await rosterFor(token);
+    const insert = env.DB.prepare("INSERT INTO duties VALUES (?, ?, ?, ?)");
+    await env.DB.batch([
+      insert.bind(id, "2026-12-01", "O", ""),
+      insert.bind(id, "2026-12-02", "O", " \n"),
+      insert.bind(id, "2026-12-03", "O", "Leave"),
+      insert.bind(id, "2026-12-04", "N", ""),
+    ]);
+    const cleanup = env.TEST_MIGRATIONS.find(({ name }) =>
+      name.startsWith("0002"),
+    )!;
+    for (const query of cleanup.queries) await env.DB.prepare(query).run();
+
+    const result = await call("GET", `/rosters/${id}/duties?${december}`, {
+      token,
+    });
+    expect(result.body.duties).toEqual([
+      { date: "2026-12-03", type: "O", comment: "Leave" },
+      { date: "2026-12-04", type: "N", comment: "" },
+    ]);
+  });
+
   it("rejects invalid input", async () => {
     const token = await signIn("invalid");
     const id = await rosterFor(token);

@@ -244,6 +244,13 @@ async function saveDuty(
   if (typeof comment !== "string" || comment.length > MAX_COMMENT) {
     throw badRequest(`Comment must be at most ${MAX_COMMENT} characters`);
   }
+  // A day without a row counts as off, so only a comment is worth a row.
+  if (type === "O" && comment.trim() === "") {
+    await env.DB.prepare("DELETE FROM duties WHERE roster_id = ? AND date = ?")
+      .bind(roster.id, date)
+      .run();
+    return json({ date, type, comment: "" });
+  }
   await env.DB.prepare(
     `INSERT INTO duties (roster_id, date, type, comment) VALUES (?, ?, ?, ?)
      ON CONFLICT (roster_id, date)
