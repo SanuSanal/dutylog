@@ -27,6 +27,6 @@
   ],
   "vars": {
     // OAuth *web* client ID. Not a secret; must match serverClientId in the app.
-    "GOOGLE_CLIENT_ID": "REPLACE_ME.apps.googleusercontent.com"
+    "GOOGLE_CLIENT_ID": "25504840593-1r43kr9311biqbomfhd71jbent8qq8v6.apps.googleusercontent.com"
   }
 }

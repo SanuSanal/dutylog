@@ -13,7 +13,7 @@ const apiBaseUrl = String.fromEnvironment(
 /// OAuth *web* client ID. Must equal GOOGLE_CLIENT_ID in worker/wrangler.jsonc.
 const googleServerClientId = String.fromEnvironment(
   'GOOGLE_SERVER_CLIENT_ID',
-  defaultValue: 'REPLACE_ME.apps.googleusercontent.com',
+  defaultValue: '25504840593-1r43kr9311biqbomfhd71jbent8qq8v6.apps.googleusercontent.com',
 );
 
 const shareLinkBase = '$siteUrl/save';

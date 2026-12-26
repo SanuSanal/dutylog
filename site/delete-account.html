@@ -24,6 +24,8 @@
     button.danger { background: #b3261e; border-color: #b3261e; color: #fff; }
     button:disabled { opacity: .5; cursor: default; }
     button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    /* Without this, browsers put a white box behind Google's button in dark mode. */
+    #google-button { color-scheme: light; }
     #message { color: var(--danger); }
     #message:empty { display: none; }
   </style>
@@ -64,7 +66,7 @@
 </main>
 <script>
   // Public setting: the same value as in lib/config.dart.
-  const GOOGLE_CLIENT_ID = "REPLACE_ME.apps.googleusercontent.com";
+  const GOOGLE_CLIENT_ID = "25504840593-1r43kr9311biqbomfhd71jbent8qq8v6.apps.googleusercontent.com";
 
   const el = (id) => document.getElementById(id);
   let session = null;
@@ -127,11 +129,6 @@
   });
 
   function startGoogle() {
-    if (GOOGLE_CLIENT_ID.startsWith("REPLACE_ME")) {
-      el("sign-in").textContent = "Signing in on this page isn't available yet. " +
-        "Until then, delete your account in the app, or email us from the address of your Google account and we'll delete it for you. Both are explained below.";
-      return;
-    }
     google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onSignIn });
     google.accounts.id.renderButton(el("google-button"), { theme: "outline", size: "large" });
   }
