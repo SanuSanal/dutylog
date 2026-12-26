@@ -4,8 +4,9 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "routes": [{ "pattern": "dutylog.unidexis.com", "custom_domain": true }],
-  // The address used before the domain. Builds made until 2026-12-26 call it.
-  "workers_dev": true,
+  // Only the domain above. Preview addresses would be on workers.dev too.
+  "workers_dev": false,
+  "preview_urls": false,
   // The website. Its files are served without running the Worker, and any address
   // that is neither a file nor under /api/ shows index.html (share links: /save).
   "assets": {
