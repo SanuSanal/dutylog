@@ -1,158 +1,129 @@
+import 'package:anjus_duties/models/duty_data.dart';
+import 'package:anjus_duties/models/duty_type.dart';
+import 'package:anjus_duties/models/roster.dart';
 import 'package:anjus_duties/screens/duty_calendar_page.dart';
+import 'package:anjus_duties/widget/illustrated_page.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 class DutyPage extends StatelessWidget {
-  final String todaysDutyType;
-  final String nextDuty;
-  final String nextDutyType;
-  final String spreadsheetId;
+  final DutyData dutyData;
+  final Roster roster;
+  final VoidCallback onEdited;
 
-  const DutyPage({
-    super.key,
-    required this.todaysDutyType,
-    required this.nextDuty,
-    required this.nextDutyType,
-    required this.spreadsheetId,
-  });
+  const DutyPage(
+      {super.key,
+      required this.dutyData,
+      required this.roster,
+      required this.onEdited});
 
   @override
   Widget build(BuildContext context) {
-    String backgroundImage;
-    if (todaysDutyType == 'D' ||
-        todaysDutyType == 'M' ||
-        todaysDutyType == 'E') {
-      backgroundImage = 'assets/images/day_background.jpg';
-    } else if (todaysDutyType == 'N') {
-      backgroundImage = 'assets/images/night_background.jpg';
-    } else {
-      backgroundImage = 'assets/images/relaxing_background.jpg';
-    }
+    final text = Theme.of(context).textTheme;
+    final today = DutyType.fromCode(dutyData.todaysDutyType);
 
-    bool isLeftAligned = todaysDutyType == 'O' || todaysDutyType == 'N';
-    Color fontColor = todaysDutyType == 'N' ? Colors.white : Colors.black;
+    return IllustratedPage(
+      scene: today.scene,
+      color: today.color,
+      onColor: today.onColor,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Today, ${DateFormat('EEEE d MMMM').format(DateTime.now())}',
+            style: text.titleMedium?.copyWith(color: today.onColor),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  today.label,
+                  style: text.displaySmall
+                      ?.copyWith(color: today.onColor, fontSize: 40),
+                ),
+              ),
+              Icon(today.icon, size: 44, color: today.onColor),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (dutyData.nextDutyType.isNotEmpty)
+            Text(
+              'Next: ${DutyType.fromCode(dutyData.nextDutyType).label}',
+              style: text.titleMedium
+                  ?.copyWith(color: today.onColor, fontWeight: FontWeight.w700),
+            ),
+          Text(dutyData.nextDuty,
+              style: text.bodyLarge?.copyWith(color: today.onColor)),
+          const SizedBox(height: 20),
+          _WeekStrip(week: dutyData.week, outline: today.onColor),
+          const SizedBox(height: 20),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: today.onColor,
+              foregroundColor: today.color,
+            ),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (context) =>
+                      DutyCalendarPage(roster: roster, onEdited: onEdited)),
+            ),
+            icon: const Icon(Icons.calendar_month_rounded),
+            label: const Text('Open calendar'),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
-    return Container(
+/// Today and the six days after it, each in its duty's colour.
+class _WeekStrip extends StatelessWidget {
+  final List<String> week;
+  final Color outline;
+
+  const _WeekStrip({required this.week, required this.outline});
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    return Row(
+      children: [
+        for (final (index, code) in week.indexed) ...[
+          if (index > 0) const SizedBox(width: 6),
+          Expanded(
+            child: _buildDay(DateTime(now.year, now.month, now.day + index),
+                DutyType.fromCode(code)),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildDay(DateTime day, DutyType type) {
+    return Semantics(
+      label: '${DateFormat('EEEE d').format(day)}, ${type.label}',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage(backgroundImage),
-            fit: BoxFit.cover,
+          color: type.color,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: outline.withValues(alpha: 0.35)),
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            children: [
+              Text(DateFormat('E').format(day),
+                  style: TextStyle(fontSize: 12, color: type.onColor)),
+              const SizedBox(height: 4),
+              Icon(type.icon, size: 20, color: type.onColor),
+            ],
           ),
         ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            double topPadding = constraints.maxHeight / 3;
-
-            return Stack(
-              children: [
-                Positioned(
-                  top: topPadding,
-                  left: isLeftAligned ? 16.0 : null,
-                  right: isLeftAligned ? null : 16.0,
-                  child: Column(
-                    crossAxisAlignment: isLeftAligned
-                        ? CrossAxisAlignment.start
-                        : CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        'Today: ${_getDutyDescription(todaysDutyType)}',
-                        style: TextStyle(
-                            fontSize: 21,
-                            fontWeight: FontWeight.bold,
-                            color: fontColor),
-                      ),
-                      const SizedBox(height: 8.0),
-                      Text(
-                        'Next: ${_getFormattedNextDuty(nextDuty)}',
-                        style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: fontColor),
-                      ),
-                      Text(
-                        nextDutyType.isNotEmpty
-                            ? _getDutyDescription(nextDutyType)
-                            : '',
-                        style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: fontColor),
-                      ),
-                    ],
-                  ),
-                ),
-                Positioned(
-                  bottom: 16.0,
-                  right: 16.0,
-                  child: FloatingActionButton(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (context) => DutyCalendarPage(
-                                  spreadsheetId: spreadsheetId,
-                                )),
-                      );
-                    },
-                    child: const Icon(Icons.calendar_month_rounded),
-                  ),
-                ),
-                const Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Padding(
-                    padding: EdgeInsets.all(8.0),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.arrow_left,
-                          color: Colors.grey,
-                        ),
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 4.0),
-                          child: Icon(
-                            Icons.circle,
-                            size: 10.0,
-                            color: Colors.grey,
-                          ),
-                        ),
-                        Icon(
-                          Icons.arrow_right,
-                          color: Colors.grey,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        ));
-  }
-
-  String _getDutyDescription(String dutyType) {
-    switch (dutyType) {
-      case 'D':
-        return 'Day Duty';
-      case 'N':
-        return 'Night Duty';
-      case 'O':
-        return 'Off Day';
-      case 'M':
-        return 'Morning Duty';
-      case 'E':
-        return 'Evening Duty';
-      default:
-        return 'Unknown Duty';
-    }
-  }
-
-  _getFormattedNextDuty(String nextDuty) {
-    List<String> parts = nextDuty.split(', ');
-    if (parts.length > 2) {
-      return '${parts[0]},\n${parts[1]}, ${parts[2]}';
-    } else if (parts.length > 1) {
-      return '${parts[0]},\n${parts[1]}';
-    }
-    return nextDuty;
+      ),
+    );
   }
 }

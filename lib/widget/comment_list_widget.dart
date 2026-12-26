@@ -1,35 +1,25 @@
-import 'package:anjus_duties/models/sheet_duty_data.dart';
+import 'package:anjus_duties/models/duty.dart';
 import 'package:anjus_duties/widget/comment_card.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 class CommentListWidget extends StatelessWidget {
-  final List<SheetDutyData> commentList;
+  final List<Duty> commentList;
 
   const CommentListWidget({super.key, required this.commentList});
 
   @override
   Widget build(BuildContext context) {
-    return ListView.builder(
-      physics: const NeverScrollableScrollPhysics(),
-      shrinkWrap: true,
-      padding: const EdgeInsets.all(16.0),
-      itemCount: commentList.length,
-      itemBuilder: (context, index) {
-        final SheetDutyData commentData = commentList[index];
-        int date = commentData.dutyDate.day;
-        String weekdayString = DateFormat('EEEE').format(commentData.dutyDate);
-        return Column(
-          children: [
-            CommentCard(
-              day: date,
-              weekday: weekdayString,
-              comment: commentData.comment,
-            ),
-            const SizedBox(height: 16.0),
-          ],
-        );
-      },
+    if (commentList.isEmpty) return const SizedBox(height: 16);
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Text('Comments', style: Theme.of(context).textTheme.titleLarge),
+          for (final duty in commentList) CommentCard(duty: duty),
+        ],
+      ),
     );
   }
 }

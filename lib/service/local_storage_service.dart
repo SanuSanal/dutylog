@@ -1,43 +1,36 @@
 import 'dart:convert';
+
+import 'package:anjus_duties/models/roster.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Future<void> storeJsonList(List<Map<String, dynamic>> jsonList) async {
+// The key 'users' belongs to versions that stored Google Sheet IDs.
+const _rostersKey = 'rosters';
+const _sessionKey = 'session';
+
+/// Picks up changes made by another isolate.
+Future<void> reloadStorage() async =>
+    (await SharedPreferences.getInstance()).reload();
+
+Future<List<Roster>> loadRosters() async {
   final prefs = await SharedPreferences.getInstance();
-
-  String jsonString = jsonEncode(jsonList);
-  await prefs.setString('users', jsonString);
+  final stored = prefs.getString(_rostersKey);
+  if (stored == null) return [];
+  return [
+    for (final json in jsonDecode(stored) as List)
+      Roster.fromJson(json as Map<String, dynamic>)
+  ];
 }
 
-Future<List<Map<String, dynamic>>> getStoredJsonList() async {
+Future<void> saveRosters(List<Roster> rosters) async {
   final prefs = await SharedPreferences.getInstance();
-
-  List<Map<String, dynamic>> jsonList = [];
-
-  String? storedString = prefs.getString('users');
-  if (storedString != null) {
-    List<dynamic> decodedList = jsonDecode(storedString);
-    jsonList = List<Map<String, dynamic>>.from(decodedList);
-  }
-
-  return jsonList;
+  await prefs.setString(_rostersKey, jsonEncode(rosters));
 }
 
-Future<List<Map<String, dynamic>>> storeJsonMap(
-    Map<String, dynamic> jsonMap) async {
-  List<Map<String, dynamic>> jsonList = await getStoredJsonList();
-  jsonList.add(jsonMap);
-  await storeJsonList(jsonList);
-  return jsonList;
-}
+Future<String?> loadSessionToken() async =>
+    (await SharedPreferences.getInstance()).getString(_sessionKey);
 
-Future<List<Map<String, dynamic>>> storeUserFromApplink(
-    Map<String, dynamic> jsonMap) async {
-  List<Map<String, dynamic>> jsonList = await getStoredJsonList();
-  if (jsonList.isNotEmpty &&
-      jsonList.any((element) => element['name'] == jsonMap['name'])) {
-    return jsonList;
-  }
-  jsonList.add(jsonMap);
-  await storeJsonList(jsonList);
-  return jsonList;
-}
+Future<void> saveSessionToken(String token) async =>
+    (await SharedPreferences.getInstance()).setString(_sessionKey, token);
+
+Future<void> clearSessionToken() async =>
+    (await SharedPreferences.getInstance()).remove(_sessionKey);

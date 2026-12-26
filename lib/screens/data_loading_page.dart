@@ -3,23 +3,24 @@ import 'package:flutter/material.dart';
 class DataLoadingPage extends StatelessWidget {
   final String message;
 
-  const DataLoadingPage({super.key, required this.message});
+  /// For the text and spinner. Defaults to the theme's.
+  final Color? color;
+
+  const DataLoadingPage({super.key, required this.message, this.color});
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Center(
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          const CircularProgressIndicator(),
+          CircularProgressIndicator(strokeCap: StrokeCap.round, color: color),
           const SizedBox(height: 20),
           Text(
             message,
-            style: const TextStyle(
-              fontSize: 16,
-              color: Colors.black54,
-            ),
-            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyLarge
+                ?.copyWith(color: color ?? theme.colorScheme.onSurfaceVariant),
           ),
         ],
       ),

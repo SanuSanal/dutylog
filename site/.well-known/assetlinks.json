@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.unidexis.dutylog",
+      "sha256_cert_fingerprints": [
+        "1F:94:D0:EF:16:10:18:67:3E:D7:36:8E:6B:4C:3E:43:87:D3:39:0D:E9:8B:7A:58:C9:43:3A:7B:5D:2F:41:B5"
+      ]
+    }
+  }
+]

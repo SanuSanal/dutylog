@@ -1,0 +1,36 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "dutylog",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "routes": [{ "pattern": "dutylog.unidexis.com", "custom_domain": true }],
+  // Only the domain above. Preview addresses would be on workers.dev too.
+  "workers_dev": false,
+  "preview_urls": false,
+  // The website. Its files are served without running the Worker, and any address
+  // that is neither a file nor under /api/ shows index.html (share links: /save).
+  "assets": {
+    "directory": "../site",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "dutylog",
+      "database_id": "4eec4bd8-aee9-48ad-afe9-0df050ef53b0"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "AUTH_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 20, "period": 60 }
+    }
+  ],
+  "vars": {
+    // OAuth *web* client ID. Not a secret; must match serverClientId in the app.
+    "GOOGLE_CLIENT_ID": "25504840593-1r43kr9311biqbomfhd71jbent8qq8v6.apps.googleusercontent.com"
+  }
+}

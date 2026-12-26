@@ -8,7 +8,7 @@
 PRODUCT_NAME = anjus_duties
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.itsumi.anjusDuties
+PRODUCT_BUNDLE_IDENTIFIER = com.unidexis.dutylog
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2024 com.itsumi. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2024 Unidexis. All rights reserved.

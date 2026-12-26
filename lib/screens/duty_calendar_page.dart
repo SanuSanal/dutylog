@@ -1,17 +1,26 @@
 import 'dart:io';
 import 'dart:ui' as ui;
-import 'package:anjus_duties/models/sheet_duty_data.dart';
-import 'package:anjus_duties/service/google_sheet_api.dart';
+import 'package:anjus_duties/models/duty.dart';
+import 'package:anjus_duties/models/duty_type.dart';
+import 'package:anjus_duties/models/roster.dart';
+import 'package:anjus_duties/service/duty_api.dart';
+import 'package:anjus_duties/screens/data_loading_page.dart';
+import 'package:anjus_duties/screens/error_loading_data_page.dart';
 import 'package:anjus_duties/util/utils.dart';
 import 'package:anjus_duties/widget/calendar_widget.dart';
+import 'package:anjus_duties/widget/top_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 class DutyCalendarPage extends StatefulWidget {
-  final String spreadsheetId;
-  const DutyCalendarPage({super.key, required this.spreadsheetId});
+  final Roster roster;
+
+  /// Called after a duty is saved, so that the page below can reload.
+  final VoidCallback? onEdited;
+
+  const DutyCalendarPage({super.key, required this.roster, this.onEdited});
 
   @override
   DutyCalendarPageState createState() => DutyCalendarPageState();
@@ -19,8 +28,9 @@ class DutyCalendarPage extends StatefulWidget {
 
 class DutyCalendarPageState extends State<DutyCalendarPage> {
   bool _isLoading = true;
+  String? _error;
   late Map<DateTime, String> _dayMarkers;
-  late List<SheetDutyData> _commentList;
+  late List<Duty> _commentList;
 
   final ScrollController _scrollController = ScrollController();
   final _captureKey = GlobalKey();
@@ -34,29 +44,36 @@ class DutyCalendarPageState extends State<DutyCalendarPage> {
   }
 
   Future<void> _fetchData({DateTime? focusDay}) async {
+    final day = focusDay ?? DateTime.now();
     setState(() {
       _isLoading = true;
+      _error = null;
+      _focusDate = day;
     });
 
-    focusDay ??= DateTime.now();
-    List<SheetDutyData> sheetDutyData = await GoogleSheetApi.loadSheetData(
-        getSheetNameFromDate(focusDay), widget.spreadsheetId);
-    Map<DateTime, String> dayMarkers = {
-      for (var duty in sheetDutyData) duty.dutyDate: duty.dutyType
-    };
-    sheetDutyData.removeWhere((data) => data.comment == '');
-    sheetDutyData.sort((a, b) => a.dutyDate.compareTo(b.dutyDate));
+    final List<Duty> duties;
+    try {
+      duties = await DutyApi.instance.fetchDuties(
+          widget.roster,
+          DateTime.utc(day.year, day.month, 1),
+          DateTime.utc(day.year, day.month + 1, 0));
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _error = e.message;
+      });
+      return;
+    }
+    if (!mounted) return;
 
     setState(() {
-      _focusDate = focusDay!;
-      _dayMarkers = dayMarkers;
-      _commentList = sheetDutyData;
+      _dayMarkers = {for (final duty in duties) duty.date: duty.type};
+      _commentList = [
+        for (final duty in duties)
+          if (duty.comment != '') duty
+      ];
       _isLoading = false;
-      if (_dayMarkers.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Duty not added.')),
-        );
-      }
     });
   }
 
@@ -89,78 +106,103 @@ class DutyCalendarPageState extends State<DutyCalendarPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Duty calendar'),
+      appBar: TopBar(
+        title: "${widget.roster.name}'s calendar",
         actions: [
-          Tooltip(
-            message: 'Share duty calendar',
-            child: IconButton(
-              icon: const Icon(Icons.ios_share),
-              onPressed: _captureAndShare,
-            ),
+          BarButton(
+            tooltip: 'Share duty calendar',
+            icon: Icons.ios_share_rounded,
+            onPressed: _isLoading || _error != null ? null : _captureAndShare,
           ),
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : SingleChildScrollView(
-              controller: _scrollController,
-              child: RepaintBoundary(
-                key: _captureKey,
-                child: Container(
-                  color: Colors.white,
-                  padding: const EdgeInsets.only(top: 16.0),
-                  child: Column(
-                    children: [
-                      _initializeLegend(),
-                      CalendarWidget(
-                        dayMarkers: _dayMarkers,
-                        focusDate: _focusDate,
-                        fetchData: _fetchData,
-                        commentList: _commentList,
-                        spreadsheetId: widget.spreadsheetId,
+          ? const DataLoadingPage(message: 'Loading duties…')
+          : _error != null
+              ? ErrorLoadingDataPage(
+                  errorMessage: _error!,
+                  onReload: () => _fetchData(focusDay: _focusDate),
+                )
+              : SingleChildScrollView(
+                  controller: _scrollController,
+                  child: RepaintBoundary(
+                    key: _captureKey,
+                    child: Container(
+                      // Shared as a picture, so it needs its own background.
+                      color: Theme.of(context).colorScheme.surface,
+                      padding: EdgeInsets.fromLTRB(
+                          8, 16, 8, MediaQuery.paddingOf(context).bottom),
+                      child: Column(
+                        children: [
+                          _buildHint(),
+                          CalendarWidget(
+                            dayMarkers: _dayMarkers,
+                            focusDate: _focusDate,
+                            fetchData: _fetchData,
+                            commentList: _commentList,
+                            roster: widget.roster,
+                            legend: _buildLegend(),
+                            onEdited: widget.onEdited,
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ),
     );
   }
 
-  Widget _buildLegend(String label, Color color) {
-    return Wrap(
-      children: [
-        Container(
-          width: 16,
-          height: 16,
-          color: color,
-        ),
-        const SizedBox(width: 8),
-        Text(label),
-      ],
+  Widget _buildHint() {
+    final theme = Theme.of(context);
+    final isEmpty = _dayMarkers.isEmpty;
+    return Text(
+      widget.roster.isOwned
+          ? isEmpty
+              ? 'Every day is off until you change it. Tap a day to add a duty.'
+              : 'Tap a day to edit it'
+          : isEmpty
+              ? 'No duties this month'
+              : 'View only',
+      textAlign: TextAlign.center,
+      style: theme.textTheme.bodyMedium
+          ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
     );
   }
 
-  _initializeLegend() {
-    Set<String> dutyTypes =
-        _dayMarkers.isNotEmpty ? _dayMarkers.values.toSet() : {'O'};
-
+  Widget _buildLegend() {
+    // Days without an entry are drawn as off days.
+    final codes = {..._dayMarkers.values, 'O'};
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8.0),
+      padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
       child: Wrap(
-        spacing: 8.0,
-        runSpacing: 5.0,
-        direction: Axis.horizontal,
+        spacing: 8,
+        runSpacing: 8,
         alignment: WrapAlignment.center,
         children: [
-          if (dutyTypes.contains('M'))
-            _buildLegend('Morning duty', const Color(0xFF50C878)),
-          if (dutyTypes.contains('E'))
-            _buildLegend('Evening duty', const Color(0xFF808000)),
-          if (dutyTypes.contains('D')) _buildLegend('Day duty', Colors.green),
-          if (dutyTypes.contains('N')) _buildLegend('Night duty', Colors.grey),
-          if (dutyTypes.contains('O')) _buildLegend('Off day', Colors.yellow),
+          for (final type in DutyType.values)
+            if (codes.contains(type.code))
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: type.color,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 6,
+                  children: [
+                    Icon(type.icon, size: 16, color: type.onColor),
+                    Flexible(
+                      child: Text(
+                        type.label,
+                        style: TextStyle(
+                            fontWeight: FontWeight.w600, color: type.onColor),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
         ],
       ),
     );

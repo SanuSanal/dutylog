@@ -1,9 +1,13 @@
 import 'package:anjus_duties/screens/home_page.dart';
+import 'package:anjus_duties/service/widget_service.dart';
+import 'package:anjus_duties/util/theme.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter/services.dart';
 
-Future<void> main() async {
-  await dotenv.load(fileName: ".env");
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  registerWidgetRefresh();
   runApp(const MyApp());
 }
 
@@ -13,11 +17,9 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: "Anju's Duties",
-      theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-          useMaterial3: true,
-          fontFamily: 'Acme'),
+      title: 'DutyLog',
+      theme: dutyLogTheme(Brightness.light),
+      darkTheme: dutyLogTheme(Brightness.dark),
       home: const HomePage(),
     );
   }

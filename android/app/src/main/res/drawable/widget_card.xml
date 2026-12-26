@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#FFFFFF" />
+    <!-- Larger than any widget: cards in a stack are only as big as their
+         content asks for. -->
+    <size android:width="1000dp" android:height="1000dp" />
+    <corners android:radius="24dp" />
+</shape>

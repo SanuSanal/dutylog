@@ -89,11 +89,11 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.itsumi" "\0"
+            VALUE "CompanyName", "Unidexis" "\0"
             VALUE "FileDescription", "anjus_duties" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "anjus_duties" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2024 com.itsumi. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2024 Unidexis. All rights reserved." "\0"
             VALUE "OriginalFilename", "anjus_duties.exe" "\0"
             VALUE "ProductName", "anjus_duties" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"

@@ -1,64 +1,55 @@
+import 'package:anjus_duties/models/duty.dart';
+import 'package:anjus_duties/models/duty_type.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 class CommentCard extends StatelessWidget {
-  final int day;
-  final String weekday;
-  final String comment;
+  final Duty duty;
 
-  const CommentCard({
-    super.key,
-    required this.day,
-    required this.weekday,
-    required this.comment,
-  });
+  const CommentCard({super.key, required this.duty});
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final type = DutyType.fromCode(duty.type);
     return Container(
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12.0),
-        border: Border.all(color: Colors.red),
+        color: colors.surfaceContainer,
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          SizedBox(
-            width: MediaQuery.of(context).size.width * 0.2,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  '$day',
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
-                  ),
-                ),
-                const SizedBox(height: 4.0),
-                Text(
-                  weekday,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey,
-                  ),
-                ),
-              ],
+          Container(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: type.color,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              '${duty.date.day}',
+              style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: type.onColor),
             ),
           ),
+          const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              comment,
-              style: const TextStyle(
-                fontSize: 16,
-                color: Colors.black87,
-              ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${DateFormat('EEEE').format(duty.date)}, ${type.label.toLowerCase()}',
+                  style: theme.textTheme.labelLarge
+                      ?.copyWith(color: colors.onSurfaceVariant),
+                ),
+                const SizedBox(height: 2),
+                Text(duty.comment, style: theme.textTheme.bodyLarge),
+              ],
             ),
           ),
         ],

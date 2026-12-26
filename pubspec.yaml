@@ -36,9 +36,8 @@ dependencies:
   cupertino_icons: ^1.0.6
   intl: ^0.19.0
   table_calendar: ^3.1.2
-  flutter_dotenv: ^5.1.0
-  googleapis: any
-  googleapis_auth: any
+  google_sign_in: ^7.2.0
+  http: ^1.2.2
   package_info_plus: ^8.0.2
   app_autoupdate: ^0.0.4
   shared_preferences: ^2.3.4
@@ -46,11 +45,17 @@ dependencies:
   app_links: ^6.3.3
   screenshot: ^3.0.0
   path_provider: ^2.1.5
+  url_launcher: ^6.3.3
+  flutter_svg: ^2.6.0
+  home_widget: ^0.11.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_native_splash: ^2.0.0
+  google_sign_in_platform_interface: ^3.1.0
+  plugin_platform_interface: ^2.1.8
+  url_launcher_platform_interface: ^2.3.2
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
@@ -71,13 +76,7 @@ flutter:
 
   # To add assets to your application, add an assets section, like this:
   assets:
-    - assets/images/day_background.jpg
-    - assets/images/night_background.jpg
-    - assets/images/relaxing_background.jpg
-    - assets/images/splash_screen.png
-    - assets/images/training.png
-
-    - .env
+    - assets/scenes/ # made by store/make_scenes.py
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/assets-and-images/#resolution-aware
@@ -104,8 +103,16 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/custom-fonts/#from-packages
+# After a change, run: dart run flutter_native_splash:create
 flutter_native_splash:
-  color: "#ffffff" # Background color for your splash screen
-  image: assets/images/splash_screen.png # Path to your splash screen image
-  android: true # Enable splash screen for Android
-  ios: false # Disable splash screen for iOS
+  color: "#27306B"
+  # Both images are made by store/make_icons.py.
+  image: store/splash.png
+  branding: store/splash-tagline.png
+  branding_bottom_padding: 24
+  android: true
+  ios: false
+  web: false
+  android_12:
+    color: "#27306B" # shows the launcher icon, which has the same background
+    branding: store/splash-tagline.png

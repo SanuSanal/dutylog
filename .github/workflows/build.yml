@@ -65,15 +65,17 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.32.1"
+          flutter-version: "3.47.5"
 
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Create .env file
+      - name: Check app configuration
         run: |
-          echo "ENCODED_JSON_KEY=${{ secrets.ENCODED_JSON_KEY }}" >> .env
-        shell: bash
+          if grep -n "REPLACE_ME" lib/config.dart; then
+            echo "Fill in lib/config.dart before releasing (see worker/README.md)"
+            exit 1
+          fi
 
       - name: Set up Keystore
         run: |
@@ -81,12 +83,21 @@ jobs:
           echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > ~/.android/keystore.jks
         shell: bash
 
-      - name: Build APK for all ABIs
+      - name: Build APKs and app bundle
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           flutter build apk --release --split-per-abi
+          flutter build appbundle --release
+
+      # For uploading to the Play Console by hand, so not part of the release.
+      - name: Keep app bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: play-store-bundle
+          path: build/app/outputs/bundle/release/*.aab
+          if-no-files-found: error
 
       - name: Install GitHub CLI
         run: sudo apt-get install gh
